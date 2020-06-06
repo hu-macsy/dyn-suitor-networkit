@@ -9,8 +9,8 @@
 #define SUITORMATCHER_H_
 
 #include <algorithm>
-#include <vector>
 #include <unordered_set>
+#include <vector>
 
 #include <networkit/matching/Matcher.hpp>
 
@@ -22,7 +22,6 @@ namespace NetworKit {
  */
 class SuitorMatcher : public Matcher {
 protected:
-
     // Original suboptimal implementation
     void findSuitorOriginal(node u);
     // Implementation with sorted adjlists
@@ -48,6 +47,17 @@ public:
     std::vector<edgeweight> ws;
     std::vector<Graph::NeighborWeightIterator> neighborIterators;
     std::vector<unsigned char> affected;
+
+    void sanityCheck() const {
+        const auto matching = getMatching();
+        G->forNodes([&](const auto u) {
+            if (!matching.isMatched(u))
+                assert(neighborIterators[u] == G->weightNeighborRange(u).end());
+        });
+        G->forEdges([&](const node u, const node v) {
+            assert(matching.isMatched(u) || matching.isMatched(v));
+        });
+    }
 };
 
 } /* namespace NetworKit */

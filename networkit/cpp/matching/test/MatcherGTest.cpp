@@ -8,6 +8,7 @@
 #include <gtest/gtest.h>
 
 #include <networkit/auxiliary/Random.hpp>
+#include <networkit/generators/ErdosRenyiGenerator.hpp>
 #include <networkit/graph/Graph.hpp>
 #include <networkit/graph/GraphTools.hpp>
 #include <networkit/io/DibapGraphReader.hpp>
@@ -25,13 +26,7 @@ namespace NetworKit {
 class MatcherGTest : public testing::Test {};
 
 TEST_F(MatcherGTest, testSuitorMatcher) {
-    Graph G(4, true, false);
-    G.addEdge(0, 1, 6);
-    G.addEdge(0, 2, 5);
-    G.addEdge(1, 2, 8);
-    G.addEdge(1, 3, 3);
-    G.addEdge(2, 3, 11);
-    G = NetworkitBinaryReader{}.read("/work/global/angriman/graphs/advogato.nkb");
+    auto G = ErdosRenyiGenerator(1001, 0.01, false).generate();
     if (!G.isWeighted())
         G = GraphTools::toWeighted(G);
     if (G.isDirected())
@@ -39,12 +34,13 @@ TEST_F(MatcherGTest, testSuitorMatcher) {
     G.removeSelfLoops();
     G.removeMultiEdges();
     Aux::Random::setSeed(1, false);
-    G.forEdges([&](node u, node v) { G.setWeight(u, v, Aux::Random::probability()); });
+//    G.forEdges([&](node u, node v) { G.setWeight(u, v, Aux::Random::probability()); });
     G.sortOutEdgesByWeight(std::greater<edgeweight>());
     SuitorMatcher sm(G);
     sm.run();
     const auto m = sm.getMatching();
     INFO("Weight = ", m.weight(G));
+    sm.sanityCheck();
     SuitorMatcher sm2(G);
     sm2.runOriginal();
     const auto m2 = sm2.getMatching();
@@ -79,7 +75,7 @@ TEST_F(MatcherGTest, testDynamicSuitorMatcher) {
         } while (u == v || G.hasEdge(u, v));
         assert(G.indexInOutEdgeArray(u, v) == none);
         assert(G.indexInOutEdgeArray(v, u) == none);
-        const GraphEvent ge(GraphEvent::Type::EDGE_ADDITION, u, v);//, Aux::Random::real(1, 20));
+        const GraphEvent ge(GraphEvent::Type::EDGE_ADDITION, u, v); //, Aux::Random::real(1, 20));
         batchadditions.push_back(ge);
         G.addEdge(ge.u, ge.v, ge.w);
         ++additionsPerNode[u];
