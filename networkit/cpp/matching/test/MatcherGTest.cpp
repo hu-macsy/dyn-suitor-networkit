@@ -43,16 +43,11 @@ TEST_F(MatcherGTest, testSuitorMatcher) {
     INFO("Weight = ", m2.weight(G));
 }
 
-TEST_F(MatcherGTest, testDynSuitorAdd) {
+TEST_F(MatcherGTest, testDynSuitorSingleAdd) {
     Aux::Random::setSeed(1, false);
     auto G = ErdosRenyiGenerator(1001, 0.01, false).generate();
     G = GraphTools::toWeighted(G);
     G.sortOutEdgesByWeight(std::greater<edgeweight>());
-    DynamicSuitorMatcher dyn(G);
-    dyn.run();
-    auto m = dyn.getMatching();
-    INFO("Weight = ", m.weight(G));
-    dyn.sanityCheck();
 
     for (int i = 0; i < 100; ++i) {
         node u, v;
@@ -60,6 +55,12 @@ TEST_F(MatcherGTest, testDynSuitorAdd) {
             u = GraphTools::randomNode(G);
             v = GraphTools::randomNode(G);
         } while (u == v || G.hasEdge(u, v));
+
+        DynamicSuitorMatcher dyn(G);
+        dyn.run();
+        auto m = dyn.getMatching();
+        INFO("Initial weight = ", m.weight(G));
+        dyn.sanityCheck();
 
         std::vector<WeightedEdge> add = {WeightedEdge(u, v, 1)};
         INFO("Adding edge ", u, ", ", v);
@@ -75,7 +76,7 @@ TEST_F(MatcherGTest, testDynSuitorAdd) {
         SuitorMatcher sm(G);
         sm.run();
         const auto ms = sm.getMatching();
-        INFO("Dyn weight = ",m.weight(G), " static weight = ", ms.weight(G));
+        INFO("Dyn weight = ", m.weight(G), " static weight = ", ms.weight(G));
         G.forNodes([&](const node w) {
             if (!m.isMatched(w)) {
                 dyn.ws[w] = 0;
