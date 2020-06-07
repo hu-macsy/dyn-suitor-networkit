@@ -61,7 +61,7 @@ TEST_F(MatcherGTest, testDynSuitorAdd) {
             v = GraphTools::randomNode(G);
         } while (u == v || G.hasEdge(u, v));
 
-        std::vector<GraphEvent> add = {GraphEvent(GraphEvent::Type::EDGE_ADDITION, u, v)};
+        std::vector<WeightedEdge> add = {WeightedEdge(u, v, 1)};
         INFO("Adding edge ", u, ", ", v);
         dyn.findAffectedAfterEdgeAdditions(add);
         G.addEdge(u, v);

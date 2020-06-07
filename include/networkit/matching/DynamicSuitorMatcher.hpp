@@ -2,7 +2,6 @@
 #define DYNAMIC_SUITOR_HPP_
 
 #include <networkit/auxiliary/Log.hpp>
-#include <networkit/dynamics/GraphEvent.hpp>
 #include <networkit/matching/SuitorMatcher.hpp>
 
 namespace NetworKit {
@@ -18,8 +17,8 @@ public:
         affectedNotInQueue.reserve(G.numberOfNodes());
     }
 
-    void findAffectedAfterEdgeAdditions(const std::vector<GraphEvent> &additions);
-    void findAffectedAfterEdgeRemovals(const std::vector<GraphEvent> &removals);
+    void findAffectedAfterEdgeAdditions(const std::vector<WeightedEdge> &additions);
+    void findAffectedAfterEdgeRemovals(const std::vector<Edge> &removals);
     void doUpdate();
 
     void setAffected(node u) {
