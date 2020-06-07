@@ -69,15 +69,11 @@ void SuitorMatcher::findSuitor(node current, bool updateIterator) {
         for (auto &iter = neighborIterators[current]; iter < G->degree(current); ++iter) {
             const node v = G->outEdges[current][iter];
             const edgeweight weight = G->outEdgeWeights[current][iter];
-            if (toPrint)
-                INFO(current, " analyzing ", v);
             if (weight >= heaviest
                 && (weight > ws[v] || (weight == ws[v] && current < suitor[v]))) {
                 partner = v;
                 heaviest = weight;
                 ++iter;
-                if (toPrint)
-                    INFO(current, " found new partner ", partner, " with suitor ", suitor[partner]);
                 break;
             }
         }
@@ -87,31 +83,24 @@ void SuitorMatcher::findSuitor(node current, bool updateIterator) {
         if (partner != none
             && (heaviest > ws[partner] || (heaviest == ws[partner] && current < suitor[partner]))) {
             const node y = suitor[partner];
-            if (toPrint)
-                INFO("suitor of partner was ", y, ", updating it to ", current);
             suitor[partner] = current;
             ws[partner] = heaviest;
 
             // if the current vertex already has a suitor
             if (y != none) {
-                if (toPrint)
-                    INFO("Running recursively wth current = ", y);
                 if (updateIterator && !affected[partner]) {
                     suitor[y] = none;
                     ws[y] = 0;
-                    neighborIterators[partner] = findNeighborIndex(0, neighborIterators[partner] - 1, partner, current, heaviest);
+                    neighborIterators[partner] = findNeighborIndex(
+                        0, neighborIterators[partner] - 1, partner, current, heaviest);
                     assert(G->outEdges[partner][neighborIterators[partner]] == current);
                     setAffected(partner);
-                    if (toPrint)
-                        INFO("Setting ", partner, " as affected, new iterator points at ", G->outEdges[partner][neighborIterators[partner]]);
-                } else
-                    INFO("Not setting ", partner, " as affected because ", updateIterator, ", ", (int)affected[partner]);
+                }
                 current = y;
                 done = false;
             } else if (updateIterator) {
-                if (toPrint)
-                    INFO("Updating suitor of ", current, " because partner ", y, " was unmatched");
-                neighborIterators[partner] = findNeighborIndex(0, G->degree(partner) - 1, partner, current, heaviest) + 1;
+                neighborIterators[partner] =
+                    findNeighborIndex(0, G->degree(partner) - 1, partner, current, heaviest) + 1;
                 suitor[current] = partner;
                 ws[current] = heaviest;
                 affected[partner] = 1;

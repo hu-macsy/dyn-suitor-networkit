@@ -520,8 +520,6 @@ void Graph::processBatchAdditions(const std::vector<count> &additionsPerNode,
                        || (weights[iterators[u]] == heaviestAddedWeight
                            && adjList[iterators[u]] < heaviestAddedNode));
             }
-            INFO(adjList);
-            INFO("Iterator of affected node ", u, " points to ", adjList[iterators[u]]);
         } else if (curNode == none) {
             iterators[u] = degU;
         } else {

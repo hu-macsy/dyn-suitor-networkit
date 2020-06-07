@@ -23,11 +23,6 @@ void DynamicSuitorMatcher::findAffectedAfterEdgeAdditions(
             setAffected(addition.v);
         }
     }
-    INFO("Now affected:");
-    G->forNodes([&](const auto u) {
-        if (affected[u])
-            INFO(u);
-    });
 }
 
 void DynamicSuitorMatcher::findAffectedAfterEdgeRemovals(const std::vector<GraphEvent> &removals) {
