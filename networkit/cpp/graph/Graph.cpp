@@ -522,12 +522,7 @@ void Graph::processBatchAdditions(const std::vector<count> &additionsPerNode,
             }
         } else if (curNode == none) {
             iterators[u] = degU;
-        } else {
-            iterators[u] = binSearch(0, degU, curNode, curWeight);
         }
-
-        for (int i = 1; i < adjList.size(); ++i)
-            assert(adjList[i] > adjList[i - 1]);
     });
 }
 
