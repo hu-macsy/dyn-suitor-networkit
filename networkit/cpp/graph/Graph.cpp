@@ -390,8 +390,9 @@ void Graph::compactEdges() {
     });
 }
 
-void Graph::processBatchAdditions(const std::vector<count> &additionsPerNode, count totalAdditions,
-                                  std::vector<NeighborWeightIterator> &iterators) {
+void Graph::processBatchAdditions(const std::vector<count> &additionsPerNode,
+                                  const std::vector<unsigned char> &affected,
+                                  std::vector<index> &iterators) {
     const count maxDeg =
         *std::max_element(nodeRange().begin(), nodeRange().end(),
                           [&](const auto u, const auto v) { return degree(u) < degree(v); });
@@ -406,8 +407,10 @@ void Graph::processBatchAdditions(const std::vector<count> &additionsPerNode, co
         const count addedEdges = additionsPerNode[u];
         const count degU = degree(u);
 
-        if (degU < 2 || !addedEdges) {
-            iterators[u] = weightNeighborRange(u).begin();
+        if (addedEdges == 0)
+            return;
+        if (degU == 1) {
+            iterators[u] = 0;
             return;
         }
 
@@ -417,6 +420,11 @@ void Graph::processBatchAdditions(const std::vector<count> &additionsPerNode, co
         auto &weightsCopy = weightsCopies[omp_get_thread_num()];
         adjListCopy.resize(adjList.size());
         weightsCopy.resize(adjList.size());
+
+        const auto [curNode, curWeight] =
+            iterators[u] == degU - addedEdges
+                ? std::make_pair(none, -1.)
+                : std::make_pair(adjList[iterators[u]], weights[iterators[u]]);
 
         if (addedEdges > 1) {
             // Sort newly inserted edges
@@ -446,13 +454,8 @@ void Graph::processBatchAdditions(const std::vector<count> &additionsPerNode, co
         std::copy(weights.begin(), weights.begin() + degU - addedEdges, weightsCopy.begin());
 
         // Heaviest added edge
-        // edgeweight heaviest = weightsCopy[degU - addedEdges];
-        // for (index i = 0; i < degU - addedEdges && heaviest < weights[i]; ++i) {
-        //    if (affected[adjList[i]]) {
-        //        heaviest = weights[i];
-        //        break;
-        //    }
-        //}
+        const auto [heaviestAddedWeight, heaviestAddedNode] =
+            std::make_pair(weightsCopy[degU - addedEdges], adjListCopy[degU - addedEdges]);
 
         auto compare = [&](const auto x, const auto y) -> bool {
             const bool sameWeight = weightsCopy[x] == weightsCopy[y];
@@ -485,23 +488,58 @@ void Graph::processBatchAdditions(const std::vector<count> &additionsPerNode, co
             weights[idx++] = weightsCopy[j++];
         }
 
-        //        iterators[u] = weightNeighborRange(u).begin();
-        //+ (std::lower_bound(weights.begin(), weights.end(), heaviest,
-        //                    [&](const auto x, const auto y) { return x > y; })
-        //   - weights.begin());
-        //        assert(iterators[u] != weightNeighborRange(u).end());
-        //        assert((*(iterators[u])).second == heaviest);
-        iterators[u] = weightNeighborRange(u).begin();
+        const auto binSearch = [&](index start, index end, node target, edgeweight ew) -> index {
+            while (start < end) {
+                const index middle = (start + end) / 2;
+                if (adjList[middle] == target) {
+                    start = middle;
+                    break;
+                } else if (weights[middle] < ew)
+                    end = middle - 1;
+                else if (weights[middle] > ew)
+                    start = middle + 1;
+                else if (adjList[middle] < target)
+                    start = middle + 1;
+                else
+                    end = middle - 1;
+            }
+
+            return start;
+        };
+
+        if (affected[u]) {
+            if (heaviestAddedWeight > curWeight
+                || (heaviestAddedWeight == curWeight && heaviestAddedNode < curNode)) {
+                const index end = curNode == none ? degU - 1 : iterators[u];
+                iterators[u] = binSearch(0, end, heaviestAddedNode, heaviestAddedWeight);
+
+                assert(adjList[iterators[u]] == heaviestAddedNode);
+                assert(weights[iterators[u]] == heaviestAddedWeight);
+            } else {
+                assert(weights[iterators[u]] > heaviestAddedWeight
+                       || (weights[iterators[u]] == heaviestAddedWeight
+                           && adjList[iterators[u]] < heaviestAddedNode));
+            }
+            INFO(adjList);
+            INFO("Iterator of affected node ", u, " points to ", adjList[iterators[u]]);
+        } else if (curNode == none) {
+            iterators[u] = degU;
+        } else {
+            iterators[u] = binSearch(0, degU, curNode, curWeight);
+        }
+
+        for (int i = 1; i < adjList.size(); ++i)
+            assert(adjList[i] > adjList[i - 1]);
     });
 }
 
 void Graph::processBatchRemovals(const std::vector<index> &heaviestRemovals, count totalRemovals,
-                                 std::vector<NeighborWeightIterator> &iterators) {
+                                 std::vector<index> &iterators) {
     balancedParallelForNodes([&](const auto u) {
-        iterators[u] = weightNeighborRange(u).begin();
+        //        iterators[u] = weightNeighborRange(u).begin();
         const auto heaviestRemoval = heaviestRemovals[u];
         if (heaviestRemoval == none) {
-            iterators[u] = weightNeighborRange(u).begin();
+            //            iterators[u] = weightNeighborRange(u).begin();
             return;
         }
 
@@ -522,7 +560,7 @@ void Graph::processBatchRemovals(const std::vector<index> &heaviestRemovals, cou
 
         adjList.resize(adjList.size() - removals);
         weights.resize(weights.size() - removals);
-        iterators[u] = weightNeighborRange(u).begin();
+        //        iterators[u] = weightNeighborRange(u).begin();
     });
     m -= totalRemovals;
 }

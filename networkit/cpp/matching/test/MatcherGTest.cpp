@@ -26,15 +26,11 @@ namespace NetworKit {
 class MatcherGTest : public testing::Test {};
 
 TEST_F(MatcherGTest, testSuitorMatcher) {
+    Aux::Random::setSeed(1, false);
     auto G = ErdosRenyiGenerator(1001, 0.01, false).generate();
-    if (!G.isWeighted())
-        G = GraphTools::toWeighted(G);
-    if (G.isDirected())
-        G = GraphTools::toUndirected(G);
     G.removeSelfLoops();
     G.removeMultiEdges();
-    Aux::Random::setSeed(1, false);
-//    G.forEdges([&](node u, node v) { G.setWeight(u, v, Aux::Random::probability()); });
+    //    G.forEdges([&](node u, node v) { G.setWeight(u, v, Aux::Random::probability()); });
     G.sortOutEdgesByWeight(std::greater<edgeweight>());
     SuitorMatcher sm(G);
     sm.run();
@@ -47,6 +43,50 @@ TEST_F(MatcherGTest, testSuitorMatcher) {
     INFO("Weight = ", m2.weight(G));
 }
 
+TEST_F(MatcherGTest, testDynSuitorAdd) {
+    Aux::Random::setSeed(1, false);
+    auto G = ErdosRenyiGenerator(1001, 0.01, false).generate();
+    G = GraphTools::toWeighted(G);
+    G.sortOutEdgesByWeight(std::greater<edgeweight>());
+    DynamicSuitorMatcher dyn(G);
+    dyn.run();
+    auto m = dyn.getMatching();
+    INFO("Weight = ", m.weight(G));
+    dyn.sanityCheck();
+
+    for (int i = 0; i < 100; ++i) {
+        node u, v;
+        do {
+            u = GraphTools::randomNode(G);
+            v = GraphTools::randomNode(G);
+        } while (u == v || G.hasEdge(u, v));
+
+        std::vector<GraphEvent> add = {GraphEvent(GraphEvent::Type::EDGE_ADDITION, u, v)};
+        INFO("Adding edge ", u, ", ", v);
+        dyn.findAffectedAfterEdgeAdditions(add);
+        G.addEdge(u, v);
+        std::vector<count> additionsPerNode(G.upperNodeIdBound());
+        ++additionsPerNode[u];
+        ++additionsPerNode[v];
+        G.processBatchAdditions(additionsPerNode, dyn.affected, dyn.neighborIterators);
+        dyn.doUpdate();
+        m = dyn.getMatching();
+
+        SuitorMatcher sm(G);
+        sm.run();
+        const auto ms = sm.getMatching();
+        INFO("Dyn weight = ",m.weight(G), " static weight = ", ms.weight(G));
+        G.forNodes([&](const node w) {
+            if (!m.isMatched(w)) {
+                dyn.ws[w] = 0;
+                dyn.suitor[w] = none;
+            }
+        });
+        dyn.sanityCheck();
+    }
+}
+
+#if 0
 TEST_F(MatcherGTest, testDynamicSuitorMatcher) {
     auto G = NetworkitBinaryReader{}.read("/work/global/angriman/graphs/advogato.nkb");
     if (G.isDirected())
@@ -169,6 +209,7 @@ TEST_F(MatcherGTest, testDynamicSuitorMatcher) {
     dsm.run();
     INFO("Static optimized after removals: ", dsm.getMatching().weight(G));
 }
+#endif
 
 TEST_F(MatcherGTest, testLocalMaxMatching) {
     count n = 50;

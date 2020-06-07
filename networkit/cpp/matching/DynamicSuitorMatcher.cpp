@@ -4,31 +4,33 @@
 
 namespace NetworKit {
 
-void DynamicSuitorMatcher::setAffected(node u) {
-    assert(!affected[u]);
-    affected[u] = 1;
-    ws[u] = 0;
-    suitor[u] = none;
-    affectedNodes.push_back(u);
-}
+void DynamicSuitorMatcher::findAffectedAfterEdgeAdditions(
+    const std::vector<GraphEvent> &additions) {
+    std::fill(affected.begin(), affected.end(), 0);
+    assert(affectedNodes.empty());
 
-void DynamicSuitorMatcher::findAffectedAfterEdgeAdditions(const std::vector<GraphEvent> &additions) {
-    std::copy(ws.begin(), ws.end(), wsPrev.begin());
-
-    auto processNode = [&](const node u, const node v, const edgeweight weight) {
-        if (!affected[u] && (weight > wsPrev[u] || (weight == wsPrev[u] && v > M.mate(u))))
-            setAffected(u);
+    const auto isBetterMatch = [&](node u, node v, edgeweight ew) -> bool {
+        return suitor[u] == none || (ws[u] < ew || (ws[u] == ew && v < suitor[u]));
     };
 
     for (const auto &addition : additions) {
         assert(addition.type == GraphEvent::Type::EDGE_ADDITION);
-        processNode(addition.u, addition.v, addition.w);
-        processNode(addition.v, addition.u, addition.w);
+        if (affected[addition.u] && affected[addition.v])
+            continue;
+        if (isBetterMatch(addition.u, addition.v, addition.w)
+            && isBetterMatch(addition.v, addition.u, addition.w)) {
+            setAffected(addition.u);
+            setAffected(addition.v);
+        }
     }
+    INFO("Now affected:");
+    G->forNodes([&](const auto u) {
+        if (affected[u])
+            INFO(u);
+    });
 }
 
 void DynamicSuitorMatcher::findAffectedAfterEdgeRemovals(const std::vector<GraphEvent> &removals) {
-    std::copy(ws.begin(), ws.end(), wsPrev.begin());
 
     // Called at most once per node
     auto processNode = [&](const node u, const edgeweight weight) {
@@ -39,7 +41,7 @@ void DynamicSuitorMatcher::findAffectedAfterEdgeRemovals(const std::vector<Graph
                 return;
             if (!M.isMatched(x))
                 setAffected(x);
-            else if (wsPrev[x] < weight || (wsPrev[x] == weight && M.mate(x) < u)) {
+            else if (ws[x] < weight || (ws[x] == weight && M.mate(x) < u)) {
                 setAffected(x);
                 if (!affected[M.mate(x)])
                     setAffected(M.mate(x));
@@ -52,8 +54,7 @@ void DynamicSuitorMatcher::findAffectedAfterEdgeRemovals(const std::vector<Graph
         // If edge not in the matching, ignore removal
         if (M.mate(removal.u) != removal.v)
             continue;
-        const auto weight = wsPrev[removal.u];
-        assert(weight == wsPrev[removal.v]);
+        const auto weight = ws[removal.u];
         processNode(removal.u, weight);
         processNode(removal.v, weight);
     }
@@ -63,10 +64,16 @@ void DynamicSuitorMatcher::doUpdate() {
 #ifndef NDEBUG
     checkSortedEdges();
 #endif
-    for (const auto u : affectedNodes)
-        findSuitor(u);
-    for (const auto u : affectedNodes)
-        matchSuitor(u);
+    while (!affectedNodes.empty()) {
+        const auto u = affectedNodes.front();
+        affectedNodes.pop();
+        findSuitor(u, true);
+    }
+    G->forNodes([&](const auto u) {
+        if (affected[u])
+            matchSuitor(u);
+    });
     checkMatching();
 }
+
 } /* namespace NetworKit */

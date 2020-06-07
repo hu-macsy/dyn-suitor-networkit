@@ -130,6 +130,8 @@ class Graph final {
     //!< only used for directed graphs, inEdges[v] contains all nodes u that
     //!< have an edge (u, v)
     std::vector<std::vector<node>> inEdges;
+
+public:
     //!< (outgoing) edges, for each edge (u, v) v is saved in outEdges[u] and
     //!< for undirected also u in outEdges[v]
     std::vector<std::vector<node>> outEdges;
@@ -139,6 +141,7 @@ class Graph final {
     //!< same schema (and same order!) as outEdges
     std::vector<std::vector<edgeweight>> outEdgeWeights;
 
+private:
     //!< only used for directed graphs, same schema as inEdges
     std::vector<std::vector<edgeid>> inEdgeIds;
     //!< same schema (and same order!) as outEdges
@@ -852,10 +855,10 @@ public:
      */
     class NeighborWeightIterator {
 
+    public:
         std::vector<node>::const_iterator nIter;
         std::vector<edgeweight>::const_iterator wIter;
 
-    public:
         // The value type of the neighbors (i.e. nodes). Returned by
         // operator*().
         using value_type = std::pair<node, edgeweight>;
@@ -1130,7 +1133,8 @@ public:
             });
             std::sort(indices.begin(), indices.end(), [&](const auto x, const auto y) -> bool {
                 const bool sameWeight = weights[x] == weights[y];
-                return (sameWeight && adjList[x] < adjList[y]) || (!sameWeight && cmp(weights[x], weights[y]));
+                return (sameWeight && adjList[x] < adjList[y])
+                       || (!sameWeight && cmp(weights[x], weights[y]));
             });
             i = 0;
             for (index idx : indices) {
@@ -1143,11 +1147,11 @@ public:
         });
     }
 
-    void processBatchAdditions(const std::vector<count> &additionsPerNode, count updates,
-                               std::vector<NeighborWeightIterator> &iterators);
+    void processBatchAdditions(const std::vector<count> &additionsPerNode, const std::vector<unsigned char> &affected,
+                               std::vector<index> &iterators);
 
     void processBatchRemovals(const std::vector<index> &heaviestRemovals, count updates,
-                              std::vector<NeighborWeightIterator> &iterators);
+                              std::vector<index> &iterators);
 
     void setHalfEdgeRemoved(node u, index idx) { outEdges[u][idx] = none; }
     bool isEdgeRemoved(node u, index idx) const { return outEdges[u][idx] == none; }
@@ -1824,9 +1828,7 @@ public:
      * @return @a i -th (outgoing) neighbor of @a u, or @c none if no such
      * neighbor exists.
      */
-    node getIthNeighbor(node u, index i) const {
-        return outEdges[u][i];
-    }
+    node getIthNeighbor(node u, index i) const { return outEdges[u][i]; }
 
     /**
      * Get i-th (outgoing) neighbor of @a u and the corresponding edge id.
