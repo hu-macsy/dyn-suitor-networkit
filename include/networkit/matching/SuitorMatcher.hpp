@@ -11,7 +11,6 @@
 #include <algorithm>
 #include <unordered_set>
 #include <vector>
-#include <queue>
 
 #include <networkit/matching/Matcher.hpp>
 
@@ -23,39 +22,12 @@ namespace NetworKit {
  */
 class SuitorMatcher : public Matcher {
 protected:
-    std::queue<node> affectedNodes;
-    void setAffected(node u) {
-        if (!affected[u]) {
-            affected[u] = 1;
-            affectedNodes.push(u);
-        }
-    }
     // Original suboptimal implementation
     void findSuitorOriginal(node u);
     // Implementation with sorted adjlists
-    void findSuitor(node u, bool updateIterator = false);
+    void findSuitor(node u);
     void matchSuitor(node v);
     void init();
-    index findNeighborIndex(index start, index end, node u, node target, edgeweight ew) const {
-        const auto &adjList = G->outEdges[u];
-        const auto &weights = G->outEdgeWeights[u];
-        while (start < end) {
-            const index middle = (start + end) / 2;
-            if (adjList[middle] == target) {
-                start = middle;
-                break;
-            } else if (weights[middle] < ew)
-                end = middle - 1;
-            else if (weights[middle] > ew)
-                start = middle + 1;
-            else if (adjList[middle] < target)
-                start = middle + 1;
-            else
-                end = middle - 1;
-        }
-
-        return start;
-    }
 
 #ifndef NDEBUG
     // Debugging methods
@@ -74,7 +46,6 @@ public:
     std::vector<node> suitor;
     std::vector<edgeweight> ws;
     std::vector<index> neighborIterators;
-    std::vector<unsigned char> affected;
 
     void sanityCheck() const {
         const auto matching = getMatching();

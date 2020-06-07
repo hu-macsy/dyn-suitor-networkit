@@ -56,13 +56,10 @@ void SuitorMatcher::findSuitorOriginal(node current) {
     } while (!done);
 }
 
-void SuitorMatcher::findSuitor(node current, bool updateIterator) {
+void SuitorMatcher::findSuitor(node current) {
     bool done = false;
 
-    bool toPrint = updateIterator;
-
     do {
-
         node partner = suitor[current];
         edgeweight heaviest = ws[current];
 
@@ -88,22 +85,8 @@ void SuitorMatcher::findSuitor(node current, bool updateIterator) {
 
             // if the current vertex already has a suitor
             if (y != none) {
-                if (updateIterator && !affected[partner]) {
-                    suitor[y] = none;
-                    ws[y] = 0;
-                    neighborIterators[partner] = findNeighborIndex(
-                        0, neighborIterators[partner] - 1, partner, current, heaviest);
-                    assert(G->outEdges[partner][neighborIterators[partner]] == current);
-                    setAffected(partner);
-                }
                 current = y;
                 done = false;
-            } else if (updateIterator) {
-                neighborIterators[partner] =
-                    findNeighborIndex(0, G->degree(partner) - 1, partner, current, heaviest) + 1;
-                suitor[current] = partner;
-                ws[current] = heaviest;
-                affected[partner] = 1;
             }
         }
     } while (!done);
