@@ -49,7 +49,7 @@ TEST_F(MatcherGTest, testDynSuitorSingleAdd) {
     G = GraphTools::toWeighted(G);
     G.sortOutEdgesByWeight(std::greater<edgeweight>());
 
-    for (int i = 0; i < 5; ++i) {
+    for (int i = 0; i < 100; ++i) {
         DynamicSuitorMatcher dyn(G);
         dyn.run();
         auto m = dyn.getMatching();
