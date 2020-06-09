@@ -18,7 +18,7 @@ public:
     }
 
     bool addEdge(const WeightedEdge &edge);
-    void findAffectedAfterEdgeRemovals(const std::vector<Edge> &removals);
+    bool removeEdge(node u, node v);
     void doUpdate();
 
     void setAffected(node u);
@@ -48,17 +48,17 @@ public:
 
     void postProcess() {
         const auto m = getMatching();
-        G->forNodes([&](const auto u) {
-            if (m.isMatched(u)) {
-                if (neighborIterators[u] != suitor[u])
-                    neighborIterators[u] =
-                        findNeighborIndex(0, G->degree(u) - 1, u, m.mate(u), G->weight(u, m.mate(u)));
-            } else {
-                ws[u] = 0;
-                suitor[u] = none;
-                neighborIterators[u] = G->degree(u);
-            }
-        });
+    //    G->forNodes([&](const auto u) {
+    //        if (m.isMatched(u)) {
+    //            if (neighborIterators[u] != suitor[u])
+    //                neighborIterators[u] =
+    //                    findNeighborIndex(0, G->degree(u) - 1, u, m.mate(u), G->weight(u, m.mate(u)));
+    //        } else {
+    //            ws[u] = 0;
+    //            suitor[u] = none;
+    //            neighborIterators[u] = G->degree(u);
+    //        }
+    //    });
         affectedNotInQueue.clear();
         affectedNodes.clear();
         std::fill(affected.begin(), affected.end(), 0);

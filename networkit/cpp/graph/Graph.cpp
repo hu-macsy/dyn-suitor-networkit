@@ -408,8 +408,12 @@ void Graph::updateAdjlistAfterEdgeAddition(node u, node v, bool updateIterators,
         }
         adjList[i] = lastNode;
         weights[i] = lastWeight;
-        if (updateIterators && neighborIterators[x] > i)
-            neighborIterators[x] = i;
+        if (neighborIterators[x] >= i) {
+            if (updateIterators)
+                neighborIterators[x] = i;
+            else
+                ++neighborIterators[x];
+        }
     };
 
     updateAdjlist(u);

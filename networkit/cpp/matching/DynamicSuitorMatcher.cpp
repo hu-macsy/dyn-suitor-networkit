@@ -27,33 +27,15 @@ bool DynamicSuitorMatcher::addEdge(const WeightedEdge &edge) {
     return false;
 }
 
-void DynamicSuitorMatcher::findAffectedAfterEdgeRemovals(const std::vector<Edge> &removals) {
-
-    // Called at most once per node
-    auto processNode = [&](const node u, const edgeweight weight) {
-        if (!affected[u])
-            setAffected(u);
-        G->forNeighborsOf(u, [&](const node x) {
-            if (affected[x])
-                return;
-            if (!M.isMatched(x))
-                setAffected(x);
-            else if (ws[x] < weight || (ws[x] == weight && M.mate(x) < u)) {
-                setAffected(x);
-                if (!affected[M.mate(x)])
-                    setAffected(M.mate(x));
-            }
-        });
-    };
-
-    for (const auto &removal : removals) {
-        // If edge not in the matching, ignore removal
-        if (M.mate(removal.u) != removal.v)
-            continue;
-        const auto weight = ws[removal.u];
-        processNode(removal.u, weight);
-        processNode(removal.v, weight);
+bool DynamicSuitorMatcher::removeEdge(node u, node v) {
+    if (suitor[u] == v) {
+        setAffected(u);
+        setAffected(v);
+        suitor[u] = suitor[v] = none;
+        ws[u] = ws[v] = 0;
+        return true;
     }
+    return false;
 }
 
 void DynamicSuitorMatcher::findSuitorAfterUpdate(node current) {
@@ -87,12 +69,12 @@ void DynamicSuitorMatcher::findSuitorAfterUpdate(node current) {
             // if the current vertex already has a suitor
             if (y != none) {
                 if (!affected[partner]) {
-                    suitor[y] = none;
-                    ws[y] = 0;
                     neighborIterators[partner] = findNeighborIndex(
                         0, neighborIterators[partner] - 1, partner, current, heaviest);
                     setAffected(partner);
                 }
+                suitor[y] = none;
+                ws[y] = 0;
                 current = y;
                 done = false;
             } else {
