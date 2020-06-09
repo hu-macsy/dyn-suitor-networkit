@@ -50,54 +50,9 @@ TEST_F(MatcherGTest, testDynSuitorSingleAdd) {
     G.sortOutEdgesByWeight(std::greater<edgeweight>());
 
     for (int i = 0; i < 100; ++i) {
-        node u, v;
-        do {
-            u = GraphTools::randomNode(G);
-            v = GraphTools::randomNode(G);
-        } while (u == v || G.hasEdge(u, v));
-
         DynamicSuitorMatcher dyn(G);
         dyn.run();
         auto m = dyn.getMatching();
-        INFO("Initial weight = ", m.weight(G));
-        dyn.sanityCheck();
-
-        std::vector<WeightedEdge> add = {WeightedEdge(u, v, 1)};
-        INFO("Adding edge ", u, ", ", v);
-        dyn.findAffectedAfterEdgeAdditions(add);
-        G.addEdge(u, v);
-        std::vector<count> additionsPerNode(G.upperNodeIdBound());
-        ++additionsPerNode[u];
-        ++additionsPerNode[v];
-        G.processBatchAdditions(additionsPerNode, dyn.affected, dyn.neighborIterators);
-        dyn.doUpdate();
-        m = dyn.getMatching();
-
-        SuitorMatcher sm(G);
-        sm.run();
-        const auto ms = sm.getMatching();
-        INFO("Dyn weight = ", m.weight(G), " static weight = ", ms.weight(G));
-        G.forNodes([&](const node w) {
-            if (!m.isMatched(w)) {
-                dyn.ws[w] = 0;
-                dyn.suitor[w] = none;
-            }
-        });
-        dyn.sanityCheck();
-    }
-}
-
-TEST_F(MatcherGTest, testDynSuitorBatchAdd) {
-    Aux::Random::setSeed(1, false);
-    auto G = ErdosRenyiGenerator(1001, 0.01, false).generate();
-    G = GraphTools::toWeighted(G);
-    G.sortOutEdgesByWeight(std::greater<edgeweight>());
-
-    for (int i = 0; i < 100; ++i) {
-        DynamicSuitorMatcher dyn(G);
-        dyn.run();
-        auto m = dyn.getMatching();
-        INFO("Initial weight = ", m.weight(G));
         dyn.sanityCheck();
         node u, v;
         do {
@@ -106,33 +61,17 @@ TEST_F(MatcherGTest, testDynSuitorBatchAdd) {
         } while (u == v || G.hasEdge(u, v));
 
         G.addEdge(u, v);
-
-        std::vector<count> additionsPerNode(G.upperNodeIdBound());
-        ++additionsPerNode[u];
-        ++additionsPerNode[v];
-        std::vector<WeightedEdge> additions;
-        additions.emplace_back(u, v, 1);
-
-        dyn.findAffectedAfterEdgeAdditions(additions);
-        G.processBatchAdditions(additionsPerNode, dyn.affected, dyn.neighborIterators);
-        dyn.doUpdate();
-
+        bool needUpdate = dyn.addEdge(WeightedEdge(u, v, 1));
+        G.updateAdjlistAfterEdgeAddition(u, v, needUpdate, dyn.neighborIterators);
+        if (needUpdate)
+            dyn.doUpdate();
+        dyn.postProcess();
+        dyn.sanityCheck();
         m = dyn.getMatching();
         SuitorMatcher sm(G);
         sm.run();
         const auto ms = sm.getMatching();
         INFO("Dyn weight = ", m.weight(G), " static weight = ", ms.weight(G));
-        G.forNodes([&](const node w) {
-            if (!m.isMatched(w)) {
-                dyn.ws[w] = 0;
-                dyn.suitor[w] = none;
-                dyn.neighborIterators[w] = G.degree(w);
-            } else {
-                dyn.neighborIterators[w] =
-                    dyn.findNeighborIndex(0, G.degree(w) - 1, w, m.mate(w), G.weight(w, m.mate(w)));
-            }
-        });
-        dyn.sanityCheck();
     }
 }
 

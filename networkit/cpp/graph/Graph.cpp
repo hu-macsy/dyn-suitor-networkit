@@ -390,6 +390,32 @@ void Graph::compactEdges() {
     });
 }
 
+void Graph::updateAdjlistAfterEdgeAddition(node u, node v, bool updateIterators,
+                                           std::vector<index> &neighborIterators) {
+    const auto compare = [](node x, node y, edgeweight ewx, edgeweight ewy) -> bool {
+        return (ewx > ewy) || (ewx == ewy && x < y);
+    };
+
+    const auto updateAdjlist = [&](node x) -> void {
+        auto &adjList = outEdges[x];
+        auto &weights = outEdgeWeights[x];
+        const node lastNode = adjList.back();
+        const edgeweight lastWeight = weights.back();
+        index i = degree(x) - 1;
+        for (; i && compare(lastNode, adjList[i - 1], lastWeight, weights[i - 1]); --i) {
+            adjList[i] = adjList[i - 1];
+            weights[i] = weights[i - 1];
+        }
+        adjList[i] = lastNode;
+        weights[i] = lastWeight;
+        if (updateIterators && neighborIterators[x] > i)
+            neighborIterators[x] = i;
+    };
+
+    updateAdjlist(u);
+    updateAdjlist(v);
+}
+
 void Graph::processBatchAdditions(const std::vector<count> &additionsPerNode,
                                   const std::vector<unsigned char> &affected,
                                   std::vector<index> &iterators) {

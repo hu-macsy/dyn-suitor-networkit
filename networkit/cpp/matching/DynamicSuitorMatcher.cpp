@@ -4,22 +4,27 @@
 
 namespace NetworKit {
 
-void DynamicSuitorMatcher::findAffectedAfterEdgeAdditions(
-    const std::vector<WeightedEdge> &additions) {
+void DynamicSuitorMatcher::setAffected(node u) {
+    if (!affected[u]) {
+        affected[u] = 1;
+        affectedNodes.push_back(u);
+    }
+}
+
+bool DynamicSuitorMatcher::addEdge(const WeightedEdge &edge) {
 
     const auto isBetterMatch = [&](node u, node v, edgeweight ew) -> bool {
         return suitor[u] == none || (ws[u] < ew || (ws[u] == ew && v < suitor[u]));
     };
 
-    for (const auto &addition : additions) {
-        if (!affected[addition.u] && !affected[addition.v]
-            && isBetterMatch(addition.u, addition.v, addition.weight)
-            && isBetterMatch(addition.v, addition.u, addition.weight)) {
-            setAffected(addition.u);
-            setAffected(addition.v);
-        }
+    if (!affected[edge.u] && !affected[edge.v] && isBetterMatch(edge.u, edge.v, edge.weight)
+        && isBetterMatch(edge.v, edge.u, edge.weight)) {
+        setAffected(edge.u);
+        setAffected(edge.v);
+        return true;
     }
 
+    return false;
 }
 
 void DynamicSuitorMatcher::findAffectedAfterEdgeRemovals(const std::vector<Edge> &removals) {
@@ -85,8 +90,7 @@ void DynamicSuitorMatcher::findSuitorAfterUpdate(node current) {
                     suitor[y] = none;
                     ws[y] = 0;
                     neighborIterators[partner] = findNeighborIndex(
-                        0, neighborIterators[partner], partner, current, heaviest);
-                    assert(G->outEdges[partner][neighborIterators[partner]] == current);
+                        0, neighborIterators[partner] - 1, partner, current, heaviest);
                     setAffected(partner);
                 }
                 current = y;

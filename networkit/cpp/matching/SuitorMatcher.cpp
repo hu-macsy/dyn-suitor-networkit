@@ -144,8 +144,10 @@ void SuitorMatcher::checkSortedEdges() const {
         G->forNeighborsOf(u, [&](const node v, const edgeweight w) {
             assert(prev >= w);
             if (prev == w && prevNode != none) {
-                if (prevNode >= v)
+                if (prevNode >= v) {
                     INFO("error, prev node ", prevNode, " vs ", v);
+                    INFO(G->outEdges[u]);
+                }
                 assert(prevNode < v);
             }
             prev = w;

@@ -1147,6 +1147,7 @@ public:
         });
     }
 
+    void updateAdjlistAfterEdgeAddition(node u, node v, bool updateIterators, std::vector<index> &neighborIterators);
     void processBatchAdditions(const std::vector<count> &additionsPerNode, const std::vector<unsigned char> &affected,
                                std::vector<index> &iterators);
 
