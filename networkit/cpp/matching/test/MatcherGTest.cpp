@@ -45,20 +45,18 @@ TEST_F(MatcherGTest, testSuitorMatcher) {
 
 TEST_F(MatcherGTest, testDynSuitorSingleAdd) {
     Aux::Random::setSeed(1, false);
-    auto G = ErdosRenyiGenerator(1001, 0.01, false).generate();
+    auto G = ErdosRenyiGenerator(401, 0.01, false).generate();
     G = GraphTools::toWeighted(G);
     G.sortOutEdgesByWeight(std::greater<edgeweight>());
 
-    for (int i = 0; i < 100; ++i) {
+    G.forNodePairs([&](const auto u, const auto v) {
+        if (G.hasEdge(u, v))
+            return;
+        INFO(u, ", ", v);
         DynamicSuitorMatcher dyn(G);
         dyn.run();
         auto m = dyn.getMatching();
         dyn.sanityCheck();
-        node u, v;
-        do {
-            u = GraphTools::randomNode(G);
-            v = GraphTools::randomNode(G);
-        } while (u == v || G.hasEdge(u, v));
 
         G.addEdge(u, v);
         bool needUpdate = dyn.addEdge(WeightedEdge(u, v, 1));
@@ -72,7 +70,7 @@ TEST_F(MatcherGTest, testDynSuitorSingleAdd) {
         sm.run();
         const auto ms = sm.getMatching();
         INFO("Dyn weight = ", m.weight(G), " static weight = ", ms.weight(G));
-    }
+    });
 }
 
 TEST_F(MatcherGTest, testDynSuitorSingleRem) {
@@ -80,14 +78,19 @@ TEST_F(MatcherGTest, testDynSuitorSingleRem) {
     auto G = ErdosRenyiGenerator(1001, 0.01, false).generate();
     G = GraphTools::toWeighted(G);
     G.sortOutEdgesByWeight(std::greater<edgeweight>());
+    const std::vector<Edge> edges(G.edgeRange().begin(), G.edgeRange().end());
 
-    for (int i = 0; i < 5; ++i) {
+    for (const auto &edge : edges) {
         DynamicSuitorMatcher dyn(G);
         dyn.run();
         dyn.sanityCheck();
-        const auto [u, v] = GraphTools::randomEdge(G, true);
-        auto m = dyn.getMatching();
+        const auto [u, v] = edge;
+        bool doUpdate = dyn.removeEdge(u, v);
+        G.processEdgeRemoval(u, v, G.weight(u, v), dyn.neighborIterators);
+        if (doUpdate)
+            dyn.doUpdate();
 
+        auto m = dyn.getMatching();
         SuitorMatcher sm(G);
         sm.run();
         const auto ms = sm.getMatching();

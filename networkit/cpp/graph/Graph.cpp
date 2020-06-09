@@ -392,6 +392,7 @@ void Graph::compactEdges() {
 
 void Graph::updateAdjlistAfterEdgeAddition(node u, node v, bool updateIterators,
                                            std::vector<index> &neighborIterators) {
+    assert(hasEdge(u, v));
     const auto compare = [](node x, node y, edgeweight ewx, edgeweight ewy) -> bool {
         return (ewx > ewy) || (ewx == ewy && x < y);
     };
@@ -418,6 +419,33 @@ void Graph::updateAdjlistAfterEdgeAddition(node u, node v, bool updateIterators,
 
     updateAdjlist(u);
     updateAdjlist(v);
+}
+
+void Graph::processEdgeRemoval(node u, node v, edgeweight ew, std::vector<index> &neighborIterators) {
+    assert(hasEdge(u, v));
+
+    const auto updateAdjlist = [&](node x, node y, edgeweight ew) -> void {
+        auto &adjList = outEdges[x];
+        auto &weights = outEdgeWeights[x];
+        const count degX = degree(x);
+        const index idx = binSearch(0, degX, y, ew, adjList, weights);
+
+        for (index i = idx; i < degX - 1; ++i) {
+            adjList[i] = adjList[i + 1];
+            weights[i] = weights[i + 1];
+        }
+        adjList.pop_back();
+        weights.pop_back();
+
+        if (neighborIterators[x] == idx)
+            neighborIterators[x] = 0;
+        else if (neighborIterators[x] > idx)
+            --neighborIterators[x];
+    };
+
+    updateAdjlist(u, v, ew);
+    updateAdjlist(v, u, ew);
+    --m;
 }
 
 void Graph::processBatchAdditions(const std::vector<count> &additionsPerNode,
@@ -518,30 +546,11 @@ void Graph::processBatchAdditions(const std::vector<count> &additionsPerNode,
             weights[idx++] = weightsCopy[j++];
         }
 
-        const auto binSearch = [&](index start, index end, node target, edgeweight ew) -> index {
-            while (start < end) {
-                const index middle = (start + end) / 2;
-                if (adjList[middle] == target) {
-                    start = middle;
-                    break;
-                } else if (weights[middle] < ew)
-                    end = middle - 1;
-                else if (weights[middle] > ew)
-                    start = middle + 1;
-                else if (adjList[middle] < target)
-                    start = middle + 1;
-                else
-                    end = middle - 1;
-            }
-
-            return start;
-        };
-
         if (affected[u]) {
             if (heaviestAddedWeight > curWeight
                 || (heaviestAddedWeight == curWeight && heaviestAddedNode < curNode)) {
                 const index end = curNode == none ? degU - 1 : iterators[u];
-                iterators[u] = binSearch(0, end, heaviestAddedNode, heaviestAddedWeight);
+                iterators[u] = binSearch(0, end, heaviestAddedNode, heaviestAddedWeight, adjList, weights);
 
                 assert(adjList[iterators[u]] == heaviestAddedNode);
                 assert(weights[iterators[u]] == heaviestAddedWeight);
