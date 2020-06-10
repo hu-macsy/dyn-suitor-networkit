@@ -463,12 +463,13 @@ void Graph::processBatchAdditions(const std::vector<count> &additionsPerNode,
 
     balancedParallelForNodes([&](const auto u) {
         const count addedEdges = additionsPerNode[u];
-        const count degU = degree(u);
 
         if (addedEdges == 0)
             return;
+
+        const count degU = degree(u);
         if (degU == 1) {
-            iterators[u] = 0;
+            iterators[u] = static_cast<index>(!affected[u]);
             return;
         }
 

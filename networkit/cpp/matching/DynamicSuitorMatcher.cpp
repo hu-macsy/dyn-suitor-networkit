@@ -5,10 +5,9 @@
 namespace NetworKit {
 
 void DynamicSuitorMatcher::setAffected(node u) {
-    if (!affected[u]) {
-        affected[u] = 1;
-        affectedNodes.push_back(u);
-    }
+    assert(!affected[u]);
+    affected[u] = 1;
+    affectedNodes.push_back(u);
 }
 
 bool DynamicSuitorMatcher::addEdge(const WeightedEdge &edge) {
@@ -80,8 +79,10 @@ void DynamicSuitorMatcher::findSuitorAfterUpdate(node current) {
             } else {
                 suitor[current] = partner;
                 ws[current] = heaviest;
-                affected[partner] = 1;
-                affectedNotInQueue.push_back(partner);
+                if (!affected[partner]) {
+                    affected[partner] = 1;
+                    affectedNotInQueue.push_back(partner);
+                }
             }
         }
     } while (!done);
@@ -98,7 +99,9 @@ void DynamicSuitorMatcher::doUpdate() {
         matchSuitor(u);
     for (const node u : affectedNotInQueue)
         matchSuitor(u);
+#ifndef NDEBUG
     checkMatching();
+#endif
 }
 
 } /* namespace NetworKit */
