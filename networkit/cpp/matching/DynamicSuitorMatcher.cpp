@@ -32,9 +32,6 @@ void DynamicSuitorMatcher::addBatch(const std::vector<WeightedEdge> &edges) {
     checkSortedEdges();
 #endif
 
-    std::vector<double> heaviestAddedWeight(G->upperNodeIdBound(), -1.);
-    std::vector<node> heaviestAddedNode(G->upperNodeIdBound(), none);
-
     const auto isBetterMatch = [&](node u, node v, edgeweight ew) -> bool {
         return suitor[u] == none || (ws[u] < ew || (ws[u] == ew && v < suitor[u]));
     };

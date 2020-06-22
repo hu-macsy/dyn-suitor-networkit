@@ -100,7 +100,7 @@ TEST_F(MatcherGTest, testDynSuitorSingleRem) {
 
 TEST_F(MatcherGTest, testDynSuitorBatchIns) {
     Aux::Random::setSeed(1, false);
-    auto G = ErdosRenyiGenerator(1000, 0.02, false).generate();
+    auto G = ErdosRenyiGenerator(1000, 0.05, false).generate();
     G = GraphTools::toWeighted(G);
 
     std::vector<WeightedEdge> wEdges;
@@ -115,7 +115,7 @@ TEST_F(MatcherGTest, testDynSuitorBatchIns) {
     }
 
     G.sortOutEdgesByWeight(std::greater<edgeweight>());
-    DynamicSuitorMatcher dm(G);
+    DynamicSuitorMatcher dm(G, true);
     dm.run();
 
     for (auto &edge : wEdges)

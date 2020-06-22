@@ -6,15 +6,25 @@
 
 namespace NetworKit {
 
+// TODO: use stack also for single edge insertions, and get rid fo affectedNotInQueue
+// Remove all code aimed to enable multiple runs
 class DynamicSuitorMatcher final : public SuitorMatcher {
 public:
     std::vector<node> affectedNodes, affectedNotInQueue;
     std::vector<unsigned char> affected;
 
-    DynamicSuitorMatcher(const Graph &G) : SuitorMatcher(G) {
+    // Only used for batch insertions
+    std::vector<double> heaviestAddedWeight;
+    std::vector<node> heaviestAddedNode;
+
+    DynamicSuitorMatcher(const Graph &G, bool allocateForBatch = false) : SuitorMatcher(G) {
         affected.resize(G.upperNodeIdBound(), 0);
         affectedNodes.reserve(G.numberOfNodes());
         affectedNotInQueue.reserve(G.numberOfNodes());
+        if (allocateForBatch) {
+            heaviestAddedNode.resize(G.upperNodeIdBound());
+            heaviestAddedWeight.resize(G.upperNodeIdBound(), -1.);
+        }
     }
 
     void addBatch(const std::vector<WeightedEdge> &edges);
@@ -45,8 +55,6 @@ public:
                 end = middle - 1;
         }
 
-        if (adjList[start] != target)
-            INFO("Search failed: \n", adjList, " [", originalStart, ", ", originalEnd, "] ", target);
         assert(adjList[start] == target);
         return start;
     }
