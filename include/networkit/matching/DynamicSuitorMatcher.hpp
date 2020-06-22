@@ -12,6 +12,7 @@ class DynamicSuitorMatcher final : public SuitorMatcher {
 public:
     std::vector<node> affectedNodes, affectedNotInQueue;
     std::vector<unsigned char> affected;
+    std::vector<bool> inPath;
 
     // Only used for batch insertions
     std::vector<double> heaviestAddedWeight;
@@ -24,6 +25,7 @@ public:
         if (allocateForBatch) {
             heaviestAddedNode.resize(G.upperNodeIdBound());
             heaviestAddedWeight.resize(G.upperNodeIdBound(), -1.);
+            inPath.resize(G.upperNodeIdBound(), false);
         }
     }
 
