@@ -17,14 +17,18 @@ public:
         affectedNotInQueue.reserve(G.numberOfNodes());
     }
 
+    void addBatch(const std::vector<WeightedEdge> &edges);
     bool addEdge(const WeightedEdge &edge);
     bool removeEdge(node u, node v);
     void doUpdate();
 
     void setAffected(node u);
     void findSuitorAfterUpdate(node current);
+    void findSuitorAfterBatchUpdate(node current);
+    std::stack<node> stack;
 
     index findNeighborIndex(index start, index end, node u, node target, edgeweight ew) const {
+        const count originalStart = start, originalEnd = end;
         const auto &adjList = G->outEdges[u];
         const auto &weights = G->outEdgeWeights[u];
         while (start < end) {
@@ -42,6 +46,8 @@ public:
                 end = middle - 1;
         }
 
+        if (adjList[start] != target)
+            INFO("Search failed: \n", adjList, " [", originalStart, ", ", originalEnd, "] ", target);
         assert(adjList[start] == target);
         return start;
     }

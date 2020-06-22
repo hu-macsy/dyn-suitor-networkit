@@ -16,6 +16,7 @@ bool DynamicSuitorMatcher::addEdge(const WeightedEdge &edge) {
         return suitor[u] == none || (ws[u] < ew || (ws[u] == ew && v < suitor[u]));
     };
 
+    // TODO The first two checks are not needed if we have single edge insertions
     if (!affected[edge.u] && !affected[edge.v] && isBetterMatch(edge.u, edge.v, edge.weight)
         && isBetterMatch(edge.v, edge.u, edge.weight)) {
         setAffected(edge.u);
@@ -24,6 +25,87 @@ bool DynamicSuitorMatcher::addEdge(const WeightedEdge &edge) {
     }
 
     return false;
+}
+
+void DynamicSuitorMatcher::addBatch(const std::vector<WeightedEdge> &edges) {
+#ifndef NDEBUG
+    checkSortedEdges();
+#endif
+
+    INFO("Adding batch of ", edges.size(), " edges.");
+    std::vector<double> heaviestAddedWeight(G->upperNodeIdBound(), -1.);
+    std::vector<node> heaviestAddedNode(G->upperNodeIdBound(), none);
+
+    const auto isBetterMatch = [&](node u, node v, edgeweight ew) -> bool {
+        return suitor[u] == none || (ws[u] < ew || (ws[u] == ew && v < suitor[u]));
+    };
+
+    const auto updateHeaviest = [&](node u, node v, edgeweight weight) -> void {
+        node &heaviestNodeU = heaviestAddedNode[u];
+        if (heaviestNodeU != none) {
+            heaviestAddedNode[heaviestNodeU] = none;
+            heaviestAddedWeight[heaviestNodeU] = -1.;
+        }
+        heaviestNodeU = v;
+        heaviestAddedWeight[u] = weight;
+    };
+
+    for (const auto &edge : edges) {
+        if (isBetterMatch(edge.u, edge.v, edge.weight)
+            && isBetterMatch(edge.v, edge.u, edge.weight)) {
+            const double heaviest =
+                std::max(heaviestAddedWeight[edge.u], heaviestAddedWeight[edge.v]);
+            if (edge.weight > heaviest) {
+                updateHeaviest(edge.u, edge.v, edge.weight);
+                updateHeaviest(edge.v, edge.u, edge.weight);
+            } else if (edge.weight == heaviest && edge.u < heaviestAddedNode[edge.v]
+                       && edge.v < heaviestAddedNode[edge.u]) {
+                updateHeaviest(edge.u, edge.v, edge.weight);
+                updateHeaviest(edge.v, edge.u, edge.weight);
+            }
+        }
+    }
+
+    std::vector<Edge> heavyEdges;
+    G->forNodes([&](const node u) {
+        if (heaviestAddedNode[u] == none)
+            return;
+        if (u < heaviestAddedNode[u])
+            heavyEdges.emplace_back(u, heaviestAddedNode[u]);
+    });
+
+    for (auto &edge : heavyEdges) {
+        INFO("Handling edge ", edge.u, " ", edge.v);
+        if (neighborIterators[edge.u] < G->degree(edge.u) && G->outEdges[edge.u][neighborIterators[edge.u]] <= edge.v) {
+            INFO("Skipping edge");
+            continue;
+        }
+        assert(stack.empty());
+        neighborIterators[edge.u] =
+            findNeighborIndex(0, neighborIterators[edge.u] - 1, edge.u, edge.v, 1);
+        affected[edge.u] = 1;
+        stack.push(edge.u);
+        do {
+            node top = stack.top();
+            stack.pop();
+            findSuitorAfterBatchUpdate(top);
+        } while (!stack.empty());
+        std::fill(affected.begin(), affected.end(), 0);
+
+        G->forNodes([&](node u) {
+            if (suitor[u] == none)
+                return;
+            if (u != suitor[suitor[u]])
+                INFO("Error in node ", u, ": ", suitor[u], " ", suitor[suitor[u]]);
+            assert(u == suitor[suitor[u]]);
+            M.match(u, suitor[u]);
+        });
+    }
+
+    G->forNodes([&](node u) {
+        if (M.isMatched(u))
+            M.unmatch(u, M.mate(u));
+    });
 }
 
 bool DynamicSuitorMatcher::removeEdge(node u, node v) {
@@ -37,7 +119,7 @@ bool DynamicSuitorMatcher::removeEdge(node u, node v) {
     return false;
 }
 
-void DynamicSuitorMatcher::findSuitorAfterUpdate(node current) {
+void DynamicSuitorMatcher::findSuitorAfterBatchUpdate(node current) {
     bool done = false;
 
     do {
@@ -45,11 +127,13 @@ void DynamicSuitorMatcher::findSuitorAfterUpdate(node current) {
         node partner = suitor[current];
         edgeweight heaviest = ws[current];
 
+        INFO("CURRENT = ", current, " partner = ", partner);
         for (auto &iter = neighborIterators[current]; iter < G->degree(current); ++iter) {
             const node v = G->outEdges[current][iter];
             const edgeweight weight = G->outEdgeWeights[current][iter];
             if (weight >= heaviest
                 && (weight > ws[v] || (weight == ws[v] && current < suitor[v]))) {
+                INFO("CURRENT = ", current, " found new partner ", v);
                 partner = v;
                 heaviest = weight;
                 ++iter;
@@ -62,6 +146,62 @@ void DynamicSuitorMatcher::findSuitorAfterUpdate(node current) {
         if (partner != none
             && (heaviest > ws[partner] || (heaviest == ws[partner] && current < suitor[partner]))) {
             const node y = suitor[partner];
+            INFO("CURRENT = ", current, " updating partner ", partner, " Y = ", y);
+            suitor[partner] = current;
+            ws[partner] = heaviest;
+
+            if (!affected[partner]) {
+                INFO("CURRENT = ", current, " enqueuing unaffected partner ", partner);
+                if (neighborIterators[partner] >= G->degree(partner) || G->outEdges[partner][neighborIterators[partner]] > current)
+                neighborIterators[partner] = findNeighborIndex(0, neighborIterators[partner] - 1,
+                                                               partner, current, heaviest);
+                affected[partner] = 1;
+                stack.push(partner);
+            } else
+                INFO("partner ", partner, " was already affected");
+
+            // if the current vertex already has a suitor
+            if (y != none) {
+                INFO("Y = ", y, " dethroned by ", current);
+                affected[y] = 1;
+                suitor[y] = none;
+                ws[y] = 0;
+                current = y;
+                done = false;
+            } else
+                INFO("Y was none");
+        }
+    } while (!done);
+}
+
+void DynamicSuitorMatcher::findSuitorAfterUpdate(node current) {
+    bool done = false;
+
+    do {
+
+        node partner = suitor[current];
+        edgeweight heaviest = ws[current];
+
+        INFO("CURRENT = ", current, " partner = ", partner);
+        for (auto &iter = neighborIterators[current]; iter < G->degree(current); ++iter) {
+            const node v = G->outEdges[current][iter];
+            const edgeweight weight = G->outEdgeWeights[current][iter];
+            if (weight >= heaviest
+                && (weight > ws[v] || (weight == ws[v] && current < suitor[v]))) {
+                INFO("CURRENT = ", current, " found new partner ", v);
+                partner = v;
+                heaviest = weight;
+                ++iter;
+                break;
+            }
+        }
+
+        done = true;
+
+        if (partner != none
+            && (heaviest > ws[partner] || (heaviest == ws[partner] && current < suitor[partner]))) {
+            INFO("CURRENT ", current, " updating partner ", partner);
+            const node y = suitor[partner];
             suitor[partner] = current;
             ws[partner] = heaviest;
 
@@ -72,6 +212,7 @@ void DynamicSuitorMatcher::findSuitorAfterUpdate(node current) {
                         0, neighborIterators[partner] - 1, partner, current, heaviest);
                     setAffected(partner);
                 }
+                INFO("Y = ", y, " dethroned by ", current);
                 suitor[y] = none;
                 ws[y] = 0;
                 current = y;

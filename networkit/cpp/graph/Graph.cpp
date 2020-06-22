@@ -547,22 +547,26 @@ void Graph::processBatchAdditions(const std::vector<count> &additionsPerNode,
             weights[idx++] = weightsCopy[j++];
         }
 
-        if (affected[u]) {
-            if (heaviestAddedWeight > curWeight
-                || (heaviestAddedWeight == curWeight && heaviestAddedNode < curNode)) {
-                const index end = curNode == none ? degU - 1 : iterators[u];
-                iterators[u] = binSearch(0, end, heaviestAddedNode, heaviestAddedWeight, adjList, weights);
-
-                assert(adjList[iterators[u]] == heaviestAddedNode);
-                assert(weights[iterators[u]] == heaviestAddedWeight);
-            } else {
-                assert(weights[iterators[u]] > heaviestAddedWeight
-                       || (weights[iterators[u]] == heaviestAddedWeight
-                           && adjList[iterators[u]] < heaviestAddedNode));
-            }
-        } else if (curNode == none) {
+        if (curNode == none)
             iterators[u] = degU;
-        }
+        else
+            iterators[u] = binSearch(0, degU - 1, curNode, curWeight, adjList, weights);
+        //if (affected[u]) {
+        //    if (heaviestAddedWeight > curWeight
+        //        || (heaviestAddedWeight == curWeight && heaviestAddedNode < curNode)) {
+        //        const index end = curNode == none ? degU - 1 : iterators[u];
+        //        iterators[u] = binSearch(0, end, heaviestAddedNode, heaviestAddedWeight, adjList, weights);
+
+        //        assert(adjList[iterators[u]] == heaviestAddedNode);
+        //        assert(weights[iterators[u]] == heaviestAddedWeight);
+        //    } else {
+        //        assert(weights[iterators[u]] > heaviestAddedWeight
+        //               || (weights[iterators[u]] == heaviestAddedWeight
+        //                   && adjList[iterators[u]] < heaviestAddedNode));
+        //    }
+        //} else if (curNode == none) {
+        //    iterators[u] = degU;
+        //}
     });
 }
 

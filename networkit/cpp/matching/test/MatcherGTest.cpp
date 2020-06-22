@@ -97,6 +97,33 @@ TEST_F(MatcherGTest, testDynSuitorSingleRem) {
         INFO("Dyn weight = ", m.weight(G), " static weight = ", ms.weight(G));
     }
 }
+
+TEST_F(MatcherGTest, testDynSuitorBatchIns) {
+    Aux::Random::setSeed(1, false);
+    auto G = ErdosRenyiGenerator(60, 0.2, false).generate();
+    G = GraphTools::toWeighted(G);
+
+    std::vector<WeightedEdge> wEdges;
+    std::vector<count> additionsPerNode(G.upperNodeIdBound());
+    for (int i = 0; i < 60; ++i) {
+        const auto [u, v] = GraphTools::randomEdge(G);
+        assert(G.hasEdge(u, v));
+        wEdges.emplace_back(u, v, 1);
+        G.removeEdge(u, v);
+        ++additionsPerNode[u];
+        ++additionsPerNode[v];
+    }
+
+    G.sortOutEdgesByWeight(std::greater<edgeweight>());
+    DynamicSuitorMatcher dm(G);
+    dm.run();
+
+    for (auto &edge : wEdges)
+        G.addEdge(edge.u, edge.v, edge.weight);
+    G.processBatchAdditions(additionsPerNode, dm.affected, dm.neighborIterators);
+    dm.addBatch(wEdges);
+}
+
 #if 0
 TEST_F(MatcherGTest, testDynamicSuitorMatcher) {
     auto G = NetworkitBinaryReader{}.read("/work/global/angriman/graphs/advogato.nkb");

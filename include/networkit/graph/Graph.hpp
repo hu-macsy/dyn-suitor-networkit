@@ -1168,6 +1168,7 @@ public:
                 end = middle - 1;
         }
 
+        assert(adjList[start] == target);
         return start;
     }
 
