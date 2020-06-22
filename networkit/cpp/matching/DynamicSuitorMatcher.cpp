@@ -78,16 +78,16 @@ void DynamicSuitorMatcher::addBatch(const std::vector<WeightedEdge> &edges) {
             && G->outEdges[edge.u][neighborIterators[edge.u]] <= edge.v) {
             continue;
         }
-        assert(stack.empty());
+        assert(affectedNodes.empty());
         neighborIterators[edge.u] =
             findNeighborIndex(0, neighborIterators[edge.u] - 1, edge.u, edge.v, 1);
         affected[edge.u] = 1;
-        stack.push(edge.u);
+        affectedNodes.push_back(edge.u);
         do {
-            node top = stack.top();
-            stack.pop();
+            const node top = affectedNodes.back();
+            affectedNodes.pop_back();
             findSuitorAfterBatchUpdate(top);
-        } while (!stack.empty());
+        } while (!affectedNodes.empty());
 
         std::fill(affected.begin(), affected.end(), 0);
         G->forNodes([&](node u) {
@@ -154,7 +154,7 @@ void DynamicSuitorMatcher::findSuitorAfterBatchUpdate(node current) {
                     neighborIterators[partner] = findNeighborIndex(
                         0, neighborIterators[partner] - 1, partner, current, heaviest);
                 affected[partner] = 1;
-                stack.push(partner);
+                affectedNodes.push_back(partner);
             } else {
                 affected[current] = 0;
                 affected[partner] = 0;
