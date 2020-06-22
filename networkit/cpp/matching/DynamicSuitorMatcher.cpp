@@ -32,7 +32,6 @@ void DynamicSuitorMatcher::addBatch(const std::vector<WeightedEdge> &edges) {
     checkSortedEdges();
 #endif
 
-    INFO("Adding batch of ", edges.size(), " edges.");
     std::vector<double> heaviestAddedWeight(G->upperNodeIdBound(), -1.);
     std::vector<node> heaviestAddedNode(G->upperNodeIdBound(), none);
 
@@ -75,10 +74,8 @@ void DynamicSuitorMatcher::addBatch(const std::vector<WeightedEdge> &edges) {
     });
 
     for (auto &edge : heavyEdges) {
-        INFO("Handling edge ", edge.u, " ", edge.v);
         if (neighborIterators[edge.u] < G->degree(edge.u)
             && G->outEdges[edge.u][neighborIterators[edge.u]] <= edge.v) {
-            INFO("Skipping edge");
             continue;
         }
         assert(stack.empty());
@@ -96,8 +93,6 @@ void DynamicSuitorMatcher::addBatch(const std::vector<WeightedEdge> &edges) {
         G->forNodes([&](node u) {
             if (suitor[u] == none)
                 return;
-            if (u != suitor[suitor[u]])
-                INFO("Error in node ", u, ": ", suitor[u], " ", suitor[suitor[u]]);
             assert(u == suitor[suitor[u]]);
         });
     }
@@ -133,13 +128,11 @@ void DynamicSuitorMatcher::findSuitorAfterBatchUpdate(node current) {
         node partner = suitor[current];
         edgeweight heaviest = ws[current];
 
-        INFO("CURRENT = ", current, " partner = ", partner);
         for (auto &iter = neighborIterators[current]; iter < G->degree(current); ++iter) {
             const node v = G->outEdges[current][iter];
             const edgeweight weight = G->outEdgeWeights[current][iter];
             if (weight >= heaviest
                 && (weight > ws[v] || (weight == ws[v] && current < suitor[v]))) {
-                INFO("CURRENT = ", current, " found new partner ", v);
                 partner = v;
                 heaviest = weight;
                 ++iter;
@@ -152,12 +145,10 @@ void DynamicSuitorMatcher::findSuitorAfterBatchUpdate(node current) {
         if (partner != none
             && (heaviest > ws[partner] || (heaviest == ws[partner] && current < suitor[partner]))) {
             const node y = suitor[partner];
-            INFO("CURRENT = ", current, " updating partner ", partner, " Y = ", y);
             suitor[partner] = current;
             ws[partner] = heaviest;
 
             if (!affected[partner]) {
-                INFO("CURRENT = ", current, " enqueuing unaffected partner ", partner);
                 if (neighborIterators[partner] >= G->degree(partner)
                     || G->outEdges[partner][neighborIterators[partner]] > current)
                     neighborIterators[partner] = findNeighborIndex(
@@ -167,25 +158,18 @@ void DynamicSuitorMatcher::findSuitorAfterBatchUpdate(node current) {
             } else {
                 affected[current] = 0;
                 affected[partner] = 0;
-                INFO("partner ", partner, " was already affected, set as unaffected ", current,
-                     " and ", partner);
             }
 
             // if the current vertex already has a suitor
             if (y != none) {
-                INFO("Y = ", y, " dethroned by ", current);
                 affected[y] = 1;
                 suitor[y] = none;
                 ws[y] = 0;
                 current = y;
                 done = false;
-            } else {
-                INFO("Y was none");
             }
-        } else {
-            INFO("CURRENT = ", current, " no partner found!");
+        } else
             affected[current] = 0;
-        }
     } while (!done);
 }
 
@@ -197,13 +181,11 @@ void DynamicSuitorMatcher::findSuitorAfterUpdate(node current) {
         node partner = suitor[current];
         edgeweight heaviest = ws[current];
 
-        INFO("CURRENT = ", current, " partner = ", partner);
         for (auto &iter = neighborIterators[current]; iter < G->degree(current); ++iter) {
             const node v = G->outEdges[current][iter];
             const edgeweight weight = G->outEdgeWeights[current][iter];
             if (weight >= heaviest
                 && (weight > ws[v] || (weight == ws[v] && current < suitor[v]))) {
-                INFO("CURRENT = ", current, " found new partner ", v);
                 partner = v;
                 heaviest = weight;
                 ++iter;
@@ -215,7 +197,6 @@ void DynamicSuitorMatcher::findSuitorAfterUpdate(node current) {
 
         if (partner != none
             && (heaviest > ws[partner] || (heaviest == ws[partner] && current < suitor[partner]))) {
-            INFO("CURRENT ", current, " updating partner ", partner);
             const node y = suitor[partner];
             suitor[partner] = current;
             ws[partner] = heaviest;
@@ -227,7 +208,6 @@ void DynamicSuitorMatcher::findSuitorAfterUpdate(node current) {
                         0, neighborIterators[partner] - 1, partner, current, heaviest);
                     setAffected(partner);
                 }
-                INFO("Y = ", y, " dethroned by ", current);
                 suitor[y] = none;
                 ws[y] = 0;
                 current = y;
