@@ -100,12 +100,12 @@ TEST_F(MatcherGTest, testDynSuitorSingleRem) {
 
 TEST_F(MatcherGTest, testDynSuitorBatchIns) {
     Aux::Random::setSeed(1, false);
-    auto G = ErdosRenyiGenerator(60, 0.2, false).generate();
+    auto G = ErdosRenyiGenerator(1000, 0.02, false).generate();
     G = GraphTools::toWeighted(G);
 
     std::vector<WeightedEdge> wEdges;
     std::vector<count> additionsPerNode(G.upperNodeIdBound());
-    for (int i = 0; i < 60; ++i) {
+    for (int i = 0; i < 100; ++i) {
         const auto [u, v] = GraphTools::randomEdge(G);
         assert(G.hasEdge(u, v));
         wEdges.emplace_back(u, v, 1);
@@ -122,6 +122,11 @@ TEST_F(MatcherGTest, testDynSuitorBatchIns) {
         G.addEdge(edge.u, edge.v, edge.weight);
     G.processBatchAdditions(additionsPerNode, dm.affected, dm.neighborIterators);
     dm.addBatch(wEdges);
+
+    INFO("DYN: ", dm.getMatching().weight(G));
+    SuitorMatcher sm(G);
+    sm.run();
+    INFO("Static: ", sm.getMatching().weight(G));
 }
 
 #if 0
