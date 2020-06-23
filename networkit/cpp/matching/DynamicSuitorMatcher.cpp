@@ -111,6 +111,23 @@ void DynamicSuitorMatcher::addBatch(const std::vector<WeightedEdge> &edges) {
     });
 }
 
+void DynamicSuitorMatcher::removeBatch(const std::vector<Edge> &edges) {
+    for (const auto &edge : edges) {
+        if (suitor[edge.u] == edge.v) {
+            setAffected(edge.u);
+            setAffected(edge.v);
+            suitor[edge.u] = suitor[edge.v] = none;
+            ws[edge.u] = ws[edge.v] = 0;
+        }
+    }
+
+    while (!affectedNodes.empty()) {
+        const node top = affectedNodes.back();
+        affectedNodes.pop_back();
+        findSuitorAfterUpdate(top);
+    }
+}
+
 bool DynamicSuitorMatcher::removeEdge(node u, node v) {
     if (suitor[u] == v) {
         setAffected(u);
@@ -209,13 +226,11 @@ void DynamicSuitorMatcher::findSuitorAfterUpdate(node current) {
         node partner = suitor[current];
         edgeweight heaviest = ws[current];
 
-        INFO("CURRENT = ", current, " partner = ", partner);
         for (auto &iter = neighborIterators[current]; iter < G->degree(current); ++iter) {
             const node v = G->outEdges[current][iter];
             const edgeweight weight = G->outEdgeWeights[current][iter];
             if (weight >= heaviest
                 && (weight > ws[v] || (weight == ws[v] && current < suitor[v]))) {
-                INFO("CURRENT = ", current, " found new partner ", v);
                 partner = v;
                 heaviest = weight;
                 ++iter;
@@ -227,7 +242,6 @@ void DynamicSuitorMatcher::findSuitorAfterUpdate(node current) {
 
         if (partner != none
             && (heaviest > ws[partner] || (heaviest == ws[partner] && current < suitor[partner]))) {
-            INFO("CURRENT ", current, " updating partner ", partner);
             const node y = suitor[partner];
             suitor[partner] = current;
             ws[partner] = heaviest;
@@ -239,7 +253,6 @@ void DynamicSuitorMatcher::findSuitorAfterUpdate(node current) {
                         0, neighborIterators[partner] - 1, partner, current, heaviest);
                     setAffected(partner);
                 }
-                INFO("Y = ", y, " dethroned by ", current);
                 suitor[y] = none;
                 ws[y] = 0;
                 current = y;

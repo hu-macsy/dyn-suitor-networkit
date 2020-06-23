@@ -100,162 +100,69 @@ TEST_F(MatcherGTest, testDynSuitorSingleRem) {
 
 TEST_F(MatcherGTest, testDynSuitorBatchIns) {
     for (int seed : {1, 2, 3, 4, 5}) {
-    Aux::Random::setSeed(seed, false);
-    auto G = ErdosRenyiGenerator(10000, 0.05, false).generate();
-    G = GraphTools::toWeighted(G);
+        Aux::Random::setSeed(seed, false);
+        auto G = ErdosRenyiGenerator(10000, 0.05, false).generate();
+        G = GraphTools::toWeighted(G);
 
-    std::vector<WeightedEdge> wEdges;
-    std::vector<count> additionsPerNode(G.upperNodeIdBound());
-    for (int i = 0; i < 1000; ++i) {
-        const auto [u, v] = GraphTools::randomEdge(G);
-        assert(G.hasEdge(u, v));
-        wEdges.emplace_back(u, v, 1);
-        G.removeEdge(u, v);
-        ++additionsPerNode[u];
-        ++additionsPerNode[v];
-    }
+        std::vector<WeightedEdge> wEdges;
+        std::vector<count> additionsPerNode(G.upperNodeIdBound());
+        for (int i = 0; i < 1000; ++i) {
+            const auto [u, v] = GraphTools::randomEdge(G);
+            assert(G.hasEdge(u, v));
+            wEdges.emplace_back(u, v, 1);
+            G.removeEdge(u, v);
+            ++additionsPerNode[u];
+            ++additionsPerNode[v];
+        }
 
-    G.sortOutEdgesByWeight(std::greater<edgeweight>());
-    DynamicSuitorMatcher dm(G, true);
-    dm.run();
+        G.sortOutEdgesByWeight(std::greater<edgeweight>());
+        DynamicSuitorMatcher dm(G, true);
+        dm.run();
 
-    for (auto &edge : wEdges)
-        G.addEdge(edge.u, edge.v, edge.weight);
-    G.processBatchAdditions(additionsPerNode, dm.affected, dm.neighborIterators);
-    dm.addBatch(wEdges);
+        for (auto &edge : wEdges)
+            G.addEdge(edge.u, edge.v, edge.weight);
+        G.processBatchAdditions(additionsPerNode, dm.affected, dm.neighborIterators);
+        dm.addBatch(wEdges);
 
-    INFO("DYN: ", dm.getMatching().weight(G));
-    SuitorMatcher sm(G);
-    sm.run();
-    INFO("Static: ", sm.getMatching().weight(G));
+        INFO("DYN: ", dm.getMatching().weight(G));
+        SuitorMatcher sm(G);
+        sm.run();
+        INFO("Static: ", sm.getMatching().weight(G));
     }
 }
 
-#if 0
-TEST_F(MatcherGTest, testDynamicSuitorMatcher) {
-    auto G = NetworkitBinaryReader{}.read("/work/global/angriman/graphs/advogato.nkb");
-    if (G.isDirected())
-        G = GraphTools::toUndirected(G);
-    G.removeSelfLoops();
-    G.removeMultiEdges();
-    Aux::Random::setSeed(1, false);
-    G.forEdges([&](node u, node v) { G.setWeight(u, v, 1.); }); // Aux::Random::real(1, 20)); });
-    G.sortOutEdgesByWeight(std::greater<edgeweight>());
-    DynamicSuitorMatcher dsm(G);
-    dsm.run();
-    INFO("Initial weight = ", dsm.getMatching().weight(G));
+TEST_F(MatcherGTest, testDynSuitorBatchRem) {
+    for (int seed : {1, 2, 3, 4, 5}) {
+        Aux::Random::setSeed(seed, false);
+        auto G = ErdosRenyiGenerator(10000, 0.05, false).generate();
+        G = GraphTools::toWeighted(G);
 
-    static constexpr count updates = 1000;
-    std::vector<GraphEvent> batchadditions;
-    batchadditions.reserve(updates);
-    std::vector<count> prevDegree(G.upperNodeIdBound(), 0);
-    G.forNodes([&](const auto u) { prevDegree[u] = G.degree(u); });
-    count prevM = G.numberOfEdges();
-    std::vector<count> additionsPerNode(G.upperNodeIdBound(), 0);
-    for (count i = 0; i < updates; ++i) {
-        node u = none, v = none;
-        do {
-            u = GraphTools::randomNode(G);
-            v = GraphTools::randomNode(G);
-        } while (u == v || G.hasEdge(u, v));
-        assert(G.indexInOutEdgeArray(u, v) == none);
-        assert(G.indexInOutEdgeArray(v, u) == none);
-        const GraphEvent ge(GraphEvent::Type::EDGE_ADDITION, u, v); //, Aux::Random::real(1, 20));
-        batchadditions.push_back(ge);
-        G.addEdge(ge.u, ge.v, ge.w);
-        ++additionsPerNode[u];
-        ++additionsPerNode[v];
+        std::vector<WeightedEdge> wEdges;
+        std::vector<count> additionsPerNode(G.upperNodeIdBound());
+        for (int i = 0; i < 1000; ++i) {
+            const auto [u, v] = GraphTools::randomEdge(G);
+            assert(G.hasEdge(u, v));
+            wEdges.emplace_back(u, v, 1);
+            G.removeEdge(u, v);
+            ++additionsPerNode[u];
+            ++additionsPerNode[v];
+        }
+
+        G.sortOutEdgesByWeight(std::greater<edgeweight>());
+        DynamicSuitorMatcher dm(G, true);
+        dm.run();
+
+        for (auto &edge : wEdges)
+            G.addEdge(edge.u, edge.v, edge.weight);
+        G.processBatchAdditions(additionsPerNode, dm.affected, dm.neighborIterators);
+        dm.addBatch(wEdges);
+
+        INFO("DYN: ", dm.getMatching().weight(G));
+        SuitorMatcher sm(G);
+        sm.run();
+        INFO("Static: ", sm.getMatching().weight(G));
     }
-
-    dsm.findAffectedAfterEdgeAdditions(batchadditions);
-    G.processBatchAdditions(additionsPerNode, updates, dsm.neighborIterators);
-    assert(G.numberOfEdges() == prevM + updates);
-    G.forNodes([&](const auto u) {
-        std::unordered_set<node> set;
-        G.forNeighborsOf(u, [&](const node v) {
-            bool found = false;
-            for (const auto w : G.neighborRange(v)) {
-                if (u == w) {
-                    found = true;
-                    break;
-                }
-            }
-            assert(found);
-            set.insert(v);
-        });
-        assert(set.size() == G.degree(u));
-    });
-    dsm.doUpdate();
-    INFO("Dynamic update after insertions:   ", dsm.getMatching().weight(G));
-
-    dsm.runOriginal();
-    INFO("Static original after insertions:  ", dsm.getMatching().weight(G));
-    dsm.run();
-    INFO("Static optimized after insertions: ", dsm.getMatching().weight(G));
-
-    G.forNodes([&](const auto u) {
-        edgeweight prev = std::numeric_limits<edgeweight>::max();
-        G.forNeighborsOf(u, [&](const node v, const edgeweight ew) {
-            assert(prev >= ew);
-            prev = ew;
-        });
-    });
-
-    std::vector<index> heaviestRemovals(G.upperNodeIdBound(), none);
-    std::vector<GraphEvent> removals;
-    removals.reserve(updates);
-    // TODO we should use a biased distribution when picking u (proportional to the degree)
-    for (count i = 0; i < updates; ++i) {
-        node u, v;
-        do {
-            u = GraphTools::randomNode(G);
-            if (G.degree(u) == 0)
-                continue;
-            index idx = Aux::Random::integer(0, G.degree(u) - 1);
-            v = G.getIthNeighbor(u, idx);
-        } while (u == v || v == none);
-        assert(G.hasEdge(u, v));
-
-        const index uIdx = G.indexInOutEdgeArray(u, v);
-        const index vIdx = G.indexInOutEdgeArray(v, u);
-        assert(uIdx != none);
-        assert(vIdx != none);
-        heaviestRemovals[u] = std::min(heaviestRemovals[u], uIdx);
-        heaviestRemovals[v] = std::min(heaviestRemovals[v], vIdx);
-        G.setHalfEdgeRemoved(u, uIdx);
-        G.setHalfEdgeRemoved(v, vIdx);
-        removals.emplace_back(GraphEvent::Type::EDGE_REMOVAL, u, v);
-    }
-
-    dsm.findAffectedAfterEdgeRemovals(removals);
-    prevM = G.numberOfEdges();
-    G.processBatchRemovals(heaviestRemovals, updates, dsm.neighborIterators);
-    G.forNodes([&](const auto u) {
-        edgeweight prev = std::numeric_limits<edgeweight>::max();
-        node prevNode = none;
-        G.forNeighborsOf(u, [&](const node v, const edgeweight weight) {
-            assert(G.hasEdge(v, u));
-            assert(v != none);
-            assert(weight <= prev);
-            if (weight == prev)
-                assert(v < prevNode);
-            prev = weight;
-            prevNode = v;
-        });
-    });
-    assert(G.numberOfEdges() == prevM - updates);
-
-    dsm.doUpdate();
-    auto M = dsm.getMatching();
-    G.forEdges([&](const node u, const node v) { assert(M.isMatched(u) || M.isMatched(v)); });
-    INFO("Dynamic update after removals:   ", dsm.getMatching().weight(G));
-    dsm.runOriginal();
-    INFO("Static original after removals:  ", dsm.getMatching().weight(G));
-    dsm.run();
-    INFO("Static optimized after removals: ", dsm.getMatching().weight(G));
 }
-#endif
-
 TEST_F(MatcherGTest, testLocalMaxMatching) {
     count n = 50;
     Graph G(n);

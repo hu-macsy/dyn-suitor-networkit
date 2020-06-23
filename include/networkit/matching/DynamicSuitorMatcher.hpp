@@ -30,6 +30,7 @@ public:
     }
 
     void addBatch(const std::vector<WeightedEdge> &edges);
+    void removeBatch(const std::vector<Edge> &edges);
     bool addEdge(const WeightedEdge &edge);
     bool removeEdge(node u, node v);
     void doUpdate();
