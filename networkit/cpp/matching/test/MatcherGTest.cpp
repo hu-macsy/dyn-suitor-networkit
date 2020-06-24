@@ -101,7 +101,7 @@ TEST_F(MatcherGTest, testDynSuitorSingleRem) {
 TEST_F(MatcherGTest, testDynSuitorBatchIns) {
     for (int seed : {1, 2, 3, 4, 5}) {
         Aux::Random::setSeed(seed, false);
-        auto G = ErdosRenyiGenerator(10000, 0.05, false).generate();
+        auto G = ErdosRenyiGenerator(1000, 0.05, false).generate();
         G = GraphTools::toWeighted(G);
 
         std::vector<WeightedEdge> wEdges;
@@ -137,25 +137,39 @@ TEST_F(MatcherGTest, testDynSuitorBatchRem) {
         auto G = ErdosRenyiGenerator(10000, 0.05, false).generate();
         G = GraphTools::toWeighted(G);
 
-        std::vector<WeightedEdge> wEdges;
-        std::vector<count> additionsPerNode(G.upperNodeIdBound());
-        for (int i = 0; i < 1000; ++i) {
-            const auto [u, v] = GraphTools::randomEdge(G);
+        G.sortOutEdgesByWeight(std::greater<edgeweight>());
+        const count nRemovals = 1000;
+        std::vector<Edge> edges;
+        std::unordered_set<Edge> removals;
+        std::vector<index> heaviestRemovals(G.upperNodeIdBound(), none);
+        for (int i = 0; i < nRemovals; ++i) {
+            node u, v;
+            do {
+                std::tie(u, v) = GraphTools::randomEdge(G);
+            } while (removals.find(Edge(u, v)) != removals.end());
             assert(G.hasEdge(u, v));
-            wEdges.emplace_back(u, v, 1);
-            G.removeEdge(u, v);
-            ++additionsPerNode[u];
-            ++additionsPerNode[v];
+            edges.emplace_back(u, v);
+
+            auto updateHR = [&](node x, node y) {
+                if (heaviestRemovals[x] == none) {
+                    heaviestRemovals[x] = G.degree(x) - 1;
+                }
+                while (G.outEdges[x][heaviestRemovals[x]] > y)
+                    --heaviestRemovals[x];
+            };
+
+            updateHR(u, v);
+            updateHR(v, u);
         }
 
-        G.sortOutEdgesByWeight(std::greater<edgeweight>());
+        const count m1 = G.numberOfEdges();
         DynamicSuitorMatcher dm(G, true);
         dm.run();
 
-        for (auto &edge : wEdges)
-            G.addEdge(edge.u, edge.v, edge.weight);
-        G.processBatchAdditions(additionsPerNode, dm.affected, dm.neighborIterators);
-        dm.addBatch(wEdges);
+        G.processBatchRemovals(heaviestRemovals, nRemovals);
+        assert(G.numberOfEdges() == m1 - nRemovals);
+
+        dm.removeBatch(edges);
 
         INFO("DYN: ", dm.getMatching().weight(G));
         SuitorMatcher sm(G);

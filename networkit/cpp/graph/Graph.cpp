@@ -421,7 +421,8 @@ void Graph::updateAdjlistAfterEdgeAddition(node u, node v, bool updateIterators,
     updateAdjlist(v);
 }
 
-void Graph::processEdgeRemoval(node u, node v, edgeweight ew, std::vector<index> &neighborIterators) {
+void Graph::processEdgeRemoval(node u, node v, edgeweight ew,
+                               std::vector<index> &neighborIterators) {
     assert(hasEdge(u, v));
 
     const auto updateAdjlist = [&](node x, node y, edgeweight ew) -> void {
@@ -551,11 +552,12 @@ void Graph::processBatchAdditions(const std::vector<count> &additionsPerNode,
             iterators[u] = degU;
         else
             iterators[u] = binSearch(0, degU - 1, curNode, curWeight, adjList, weights);
-        //if (affected[u]) {
+        // if (affected[u]) {
         //    if (heaviestAddedWeight > curWeight
         //        || (heaviestAddedWeight == curWeight && heaviestAddedNode < curNode)) {
         //        const index end = curNode == none ? degU - 1 : iterators[u];
-        //        iterators[u] = binSearch(0, end, heaviestAddedNode, heaviestAddedWeight, adjList, weights);
+        //        iterators[u] = binSearch(0, end, heaviestAddedNode, heaviestAddedWeight, adjList,
+        //        weights);
 
         //        assert(adjList[iterators[u]] == heaviestAddedNode);
         //        assert(weights[iterators[u]] == heaviestAddedWeight);
@@ -570,15 +572,11 @@ void Graph::processBatchAdditions(const std::vector<count> &additionsPerNode,
     });
 }
 
-void Graph::processBatchRemovals(const std::vector<index> &heaviestRemovals, count totalRemovals,
-                                 std::vector<index> &iterators) {
+void Graph::processBatchRemovals(const std::vector<index> &heaviestRemovals, count totalRemovals) {
     balancedParallelForNodes([&](const auto u) {
-        //        iterators[u] = weightNeighborRange(u).begin();
-        const auto heaviestRemoval = heaviestRemovals[u];
-        if (heaviestRemoval == none) {
-            //            iterators[u] = weightNeighborRange(u).begin();
+        const index heaviestRemoval = heaviestRemovals[u];
+        if (heaviestRemoval == none)
             return;
-        }
 
         auto &adjList = outEdges[u];
         auto &weights = outEdgeWeights[u];
@@ -597,7 +595,6 @@ void Graph::processBatchRemovals(const std::vector<index> &heaviestRemovals, cou
 
         adjList.resize(adjList.size() - removals);
         weights.resize(weights.size() - removals);
-        //        iterators[u] = weightNeighborRange(u).begin();
     });
     m -= totalRemovals;
 }

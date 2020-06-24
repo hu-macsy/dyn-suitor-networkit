@@ -38,6 +38,7 @@ public:
     void setAffected(node u);
     void findSuitorAfterUpdate(node current);
     void findSuitorAfterBatchUpdate(node current);
+    void findSuitorAfterBatchRemoval(node current);
 
     index findNeighborIndex(index start, index end, node u, node target, edgeweight ew) const {
         const count originalStart = start, originalEnd = end;
