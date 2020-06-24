@@ -12,7 +12,7 @@ class DynamicSuitorMatcher final : public SuitorMatcher {
 
     void setAffected(node u) {
         assert(!affected[u]);
-        affected[u] = 1;
+        affected[u] = true;
         affectedNodes.push_back(u);
     }
 
@@ -21,25 +21,15 @@ class DynamicSuitorMatcher final : public SuitorMatcher {
     }
 
 public:
-    DynamicSuitorMatcher(const Graph &G, bool allocateForBatch = false) : SuitorMatcher(G) {
-        affected.resize(G.upperNodeIdBound(), 0);
+    DynamicSuitorMatcher(const Graph &G) : SuitorMatcher(G) {
+        affected.resize(G.upperNodeIdBound());
+        inPath.resize(G.upperNodeIdBound());
         affectedNodes.reserve(G.numberOfNodes());
         affectedNotInQueue.reserve(G.numberOfNodes());
-        if (allocateForBatch) {
-            heaviestAddedNode.resize(G.upperNodeIdBound());
-            heaviestAddedWeight.resize(G.upperNodeIdBound(), -1.);
-            inPath.resize(G.upperNodeIdBound(), false);
-        }
     }
 
     std::vector<node> affectedNodes, affectedNotInQueue;
-    std::vector<unsigned char> affected;
-    std::vector<bool> inPath;
-
-    // Only used for batch insertions
-    std::vector<double> heaviestAddedWeight;
-    std::vector<node> heaviestAddedNode;
-
+    std::vector<bool> affected, inPath;
 
     void addBatch(const std::vector<WeightedEdge> &edges);
     void removeBatch(const std::vector<Edge> &edges);
@@ -48,13 +38,12 @@ public:
     void doUpdate();
 
     void findSuitorAfterEdgeInsertion(node current);
-    void findSuitorAfterBatchUpdate(node current);
     void findSuitorAfterBatchRemoval(node current);
 
     index findNeighborIndex(index start, index end, node u, node target, edgeweight ew) const {
-        const count originalStart = start, originalEnd = end;
         const auto &adjList = G->outEdges[u];
         const auto &weights = G->outEdgeWeights[u];
+
         while (start < end) {
             const index middle = (start + end) / 2;
             if (adjList[middle] == target) {
@@ -73,7 +62,6 @@ public:
         assert(adjList[start] == target);
         return start;
     }
-
 };
 
 } // namespace NetworKit

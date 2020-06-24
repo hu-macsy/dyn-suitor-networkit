@@ -1171,7 +1171,7 @@ public:
     }
 
     void processBatchAdditions(const std::vector<count> &additionsPerNode,
-                               const std::vector<unsigned char> &affected,
+                               const std::vector<bool> &affected,
                                std::vector<index> &iterators);
 
     void processBatchRemovals(const std::vector<index> &heaviestRemovals, count updates,

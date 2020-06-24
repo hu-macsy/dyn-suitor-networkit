@@ -106,6 +106,41 @@ TEST_F(MatcherGTest, testDynSuitorSingleInsertionUnweighted) {
     }
 }
 
+TEST_F(MatcherGTest, testDynSuitorSingleInsertionWeighted) {
+    for (int seed : {1, 2, 3, 4, 5}) {
+        Aux::Random::setSeed(seed, false);
+        auto G = ErdosRenyiGenerator(1001, 0.01, false).generate();
+        G = GraphTools::toWeighted(G);
+        G.forEdges([&G](node u, node v) { G.setWeight(u, v, Aux::Random::probability()); });
+        G.sortOutEdgesByWeight();
+
+        for (int i = 0; i < 1000; ++i) {
+            DynamicSuitorMatcher dyn(G);
+            dyn.run();
+
+            node u, v;
+            do {
+                u = GraphTools::randomNode(G);
+                v = GraphTools::randomNode(G);
+            } while (u == v || G.hasEdge(u, v));
+
+            G.addEdge(u, v);
+            G.updateAdjlistAfterEdgeAddition(u, v, dyn.neighborIterators);
+            dyn.addEdge(WeightedEdge(u, v, 1));
+            dyn.buildMatchig();
+            const double dynW = dyn.getMatching().weight(G);
+            dyn.sanityCheck();
+            SuitorMatcher sm(G);
+            sm.run();
+            sm.buildMatchig();
+            const double ms = sm.getMatching().weight(G);
+            assert(dynW == ms);
+            if (i % 100 == 0)
+                INFO("done ", i);
+        }
+    }
+}
+
 TEST_F(MatcherGTest, testDynSuitorSingleRem) {
     Aux::Random::setSeed(1, false);
     auto G = ErdosRenyiGenerator(1001, 0.01, false).generate();
@@ -131,7 +166,7 @@ TEST_F(MatcherGTest, testDynSuitorSingleRem) {
     }
 }
 
-TEST_F(MatcherGTest, testDynSuitorBatchIns) {
+TEST_F(MatcherGTest, testDynSuitorBatchInsUnweighted) {
     for (int seed : {1, 2, 3, 4, 5}) {
         Aux::Random::setSeed(seed, false);
         auto G = ErdosRenyiGenerator(1000, 0.05, false).generate();
@@ -149,17 +184,57 @@ TEST_F(MatcherGTest, testDynSuitorBatchIns) {
         }
 
         G.sortOutEdgesByWeight();
-        DynamicSuitorMatcher dm(G, true);
+        DynamicSuitorMatcher dm(G);
         dm.run();
 
         for (auto &edge : wEdges)
             G.addEdge(edge.u, edge.v, edge.weight);
         G.processBatchAdditions(additionsPerNode, dm.affected, dm.neighborIterators);
         dm.addBatch(wEdges);
+        dm.buildMatchig();
+        dm.sanityCheck();
 
         INFO("DYN: ", dm.getMatching().weight(G));
         SuitorMatcher sm(G);
         sm.run();
+        sm.buildMatchig();
+        INFO("Static: ", sm.getMatching().weight(G));
+    }
+}
+
+TEST_F(MatcherGTest, testDynSuitorBatchInsWeighted) {
+    for (int seed : {1, 2, 3, 4, 5}) {
+        Aux::Random::setSeed(seed, false);
+        auto G = ErdosRenyiGenerator(1000, 0.05, false).generate();
+        G = GraphTools::toWeighted(G);
+        G.forEdges([&G](node u, node v) { G.setWeight(u, v, Aux::Random::probability()); });
+
+        std::vector<WeightedEdge> wEdges;
+        std::vector<count> additionsPerNode(G.upperNodeIdBound());
+        for (int i = 0; i < 1000; ++i) {
+            const auto [u, v] = GraphTools::randomEdge(G);
+            assert(G.hasEdge(u, v));
+            wEdges.emplace_back(u, v, G.weight(u, v));
+            G.removeEdge(u, v);
+            ++additionsPerNode[u];
+            ++additionsPerNode[v];
+        }
+
+        G.sortOutEdgesByWeight();
+        DynamicSuitorMatcher dm(G);
+        dm.run();
+
+        for (auto &edge : wEdges)
+            G.addEdge(edge.u, edge.v, edge.weight);
+        G.processBatchAdditions(additionsPerNode, dm.affected, dm.neighborIterators);
+        dm.addBatch(wEdges);
+        dm.buildMatchig();
+        dm.sanityCheck();
+
+        INFO("DYN: ", dm.getMatching().weight(G));
+        SuitorMatcher sm(G);
+        sm.run();
+        sm.buildMatchig();
         INFO("Static: ", sm.getMatching().weight(G));
     }
 }
@@ -171,7 +246,7 @@ TEST_F(MatcherGTest, testDynSuitorBatchRem) {
         G = GraphTools::toWeighted(G);
 
         G.sortOutEdgesByWeight();
-        DynamicSuitorMatcher dm(G, true);
+        DynamicSuitorMatcher dm(G);
         dm.run();
 
         const count nRemovals = 100;

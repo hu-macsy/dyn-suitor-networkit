@@ -449,7 +449,7 @@ void Graph::processEdgeRemoval(node u, node v, edgeweight ew,
 }
 
 void Graph::processBatchAdditions(const std::vector<count> &additionsPerNode,
-                                  const std::vector<unsigned char> &affected,
+                                  const std::vector<bool> &affected,
                                   std::vector<index> &iterators) {
     const count maxDeg =
         *std::max_element(nodeRange().begin(), nodeRange().end(),
