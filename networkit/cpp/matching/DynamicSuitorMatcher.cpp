@@ -63,21 +63,25 @@ void DynamicSuitorMatcher::addBatch(const std::vector<WeightedEdge> &edges) {
         }
     }
 
-    std::vector<Edge> heavyEdges;
+    std::vector<WeightedEdge> heavyEdges;
     G->forNodes([&](const node u) {
         if (heaviestAddedNode[u] == none)
             return;
         if (u < heaviestAddedNode[u])
-            heavyEdges.emplace_back(u, heaviestAddedNode[u]);
+            heavyEdges.emplace_back(u, heaviestAddedNode[u], 1);
     });
 
     for (auto &edge : heavyEdges) {
         INFO("Handling edge ", edge.u, " ", edge.v);
-        if (neighborIterators[edge.u] < G->degree(edge.u)
-            && G->outEdges[edge.u][neighborIterators[edge.u]] <= edge.v) {
+        for (node x : {edge.u, edge.v})
+            INFO("suitor[", x, "] = ", suitor[x], ", points to ",
+                 neighborIterators[x] < G->degree(x) ? G->outEdges[x][neighborIterators[x]] : none);
+        if (!isBetterMatch(edge.u, edge.v, edge.weight)
+            || !isBetterMatch(edge.v, edge.u, edge.weight)) {
             INFO("Skipping edge");
             continue;
         }
+
         assert(affectedNodes.empty());
         neighborIterators[edge.u] =
             findNeighborIndex(0, neighborIterators[edge.u] - 1, edge.u, edge.v, 1);
@@ -109,6 +113,46 @@ void DynamicSuitorMatcher::addBatch(const std::vector<WeightedEdge> &edges) {
             M.match(u, suitor[u]);
         }
     });
+}
+
+void DynamicSuitorMatcher::findSuitorAfterBatchRemoval(node current) {
+    bool done = false;
+    do {
+
+        node partner = suitor[current];
+        edgeweight heaviest = ws[current];
+        inPath[current] = true;
+        for (index &iter = neighborIterators[current]; iter < G->degree(current); ++iter) {
+            const node v = G->outEdges[current][iter];
+            const edgeweight weight = G->outEdgeWeights[current][iter];
+            if (weight >= heaviest
+                && (weight > ws[v] || (weight == ws[v] && current < suitor[v]))) {
+                partner = v;
+                heaviest = weight;
+                ++iter;
+                break;
+            }
+        }
+
+        done = true;
+
+        if (partner != none
+            && (heaviest > ws[partner] || (heaviest == ws[partner] && current < suitor[partner]))) {
+            const node y = suitor[partner];
+            suitor[partner] = current;
+            ws[partner] = heaviest;
+            if (!affected[partner])
+                setAffected(partner);
+
+            // if the current vertex already has a suitor
+            if (y != none) {
+                suitor[y] = none;
+                ws[y] = 0;
+                current = y;
+                done = false;
+            }
+        }
+    } while (!done);
 }
 
 void DynamicSuitorMatcher::removeBatch(const std::vector<Edge> &edges) {
@@ -149,7 +193,7 @@ bool DynamicSuitorMatcher::removeEdge(node u, node v) {
 }
 
 void DynamicSuitorMatcher::findSuitorAfterBatchUpdate(node current) {
-    static bool print = false;
+    static bool print = true;
     bool done = false;
 
     std::vector<bool> inPath(G->upperNodeIdBound(), false);
