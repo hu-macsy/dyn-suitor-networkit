@@ -572,7 +572,8 @@ void Graph::processBatchAdditions(const std::vector<count> &additionsPerNode,
     });
 }
 
-void Graph::processBatchRemovals(const std::vector<index> &heaviestRemovals, count totalRemovals) {
+void Graph::processBatchRemovals(const std::vector<index> &heaviestRemovals, count totalRemovals,
+                                 std::vector<index> &iterators) {
     balancedParallelForNodes([&](const auto u) {
         const index heaviestRemoval = heaviestRemovals[u];
         if (heaviestRemoval == none)
@@ -580,6 +581,8 @@ void Graph::processBatchRemovals(const std::vector<index> &heaviestRemovals, cou
 
         auto &adjList = outEdges[u];
         auto &weights = outEdgeWeights[u];
+        while (iterators[u] < degree(u) && adjList[iterators[u]] == none)
+            ++iterators[u];
 
         count removals = 1;
         index idx = heaviestRemoval;
@@ -589,6 +592,8 @@ void Graph::processBatchRemovals(const std::vector<index> &heaviestRemovals, cou
             } else {
                 adjList[idx] = adjList[i];
                 weights[idx] = weights[i];
+                if (iterators[u] == i)
+                    iterators[u] = idx;
                 ++idx;
             }
         }
@@ -596,6 +601,15 @@ void Graph::processBatchRemovals(const std::vector<index> &heaviestRemovals, cou
         adjList.resize(adjList.size() - removals);
         weights.resize(weights.size() - removals);
     });
+#ifndef NDEBUG
+    count totalEdges = 0;
+    forNodes([&](node u) {
+        forNeighborsOf(u, [&](node v) { assert(v != none); });
+        totalEdges += outEdges[u].size();
+    });
+    assert(totalEdges % 2 == 0);
+    assert(totalEdges / 2 == m - totalRemovals);
+#endif
     m -= totalRemovals;
 }
 

@@ -134,11 +134,14 @@ TEST_F(MatcherGTest, testDynSuitorBatchIns) {
 TEST_F(MatcherGTest, testDynSuitorBatchRem) {
     for (int seed : {1, 2, 3, 4, 5}) {
         Aux::Random::setSeed(seed, false);
-        auto G = ErdosRenyiGenerator(10000, 0.05, false).generate();
+        auto G = ErdosRenyiGenerator(100, 0.05, false).generate();
         G = GraphTools::toWeighted(G);
 
         G.sortOutEdgesByWeight(std::greater<edgeweight>());
-        const count nRemovals = 1000;
+        DynamicSuitorMatcher dm(G, true);
+        dm.run();
+
+        const count nRemovals = 100;
         std::vector<Edge> edges;
         std::unordered_set<Edge> removals;
         std::vector<index> heaviestRemovals(G.upperNodeIdBound(), none);
@@ -146,35 +149,37 @@ TEST_F(MatcherGTest, testDynSuitorBatchRem) {
             node u, v;
             do {
                 std::tie(u, v) = GraphTools::randomEdge(G);
-            } while (removals.find(Edge(u, v)) != removals.end());
-            assert(G.hasEdge(u, v));
+                if (u > v)
+                    std::swap(u, v);
+            } while (u == none || v == none || removals.find(Edge(u, v)) != removals.end());
+
             edges.emplace_back(u, v);
 
             auto updateHR = [&](node x, node y) {
-                if (heaviestRemovals[x] == none) {
-                    heaviestRemovals[x] = G.degree(x) - 1;
+                index idx = 0;
+                for (node neighbor : G.neighborRange(x)) {
+                    if (neighbor == y)
+                        break;
+                    ++idx;
                 }
-                while (G.outEdges[x][heaviestRemovals[x]] > y)
-                    --heaviestRemovals[x];
+                heaviestRemovals[x] = std::min(heaviestRemovals[x], idx);
+                G.outEdges[x][idx] = none;
             };
 
             updateHR(u, v);
             updateHR(v, u);
         }
 
-        const count m1 = G.numberOfEdges();
-        DynamicSuitorMatcher dm(G, true);
-        dm.run();
-
-        G.processBatchRemovals(heaviestRemovals, nRemovals);
-        assert(G.numberOfEdges() == m1 - nRemovals);
-
+        G.processBatchRemovals(heaviestRemovals, nRemovals, dm.neighborIterators);
         dm.removeBatch(edges);
 
-        INFO("DYN: ", dm.getMatching().weight(G));
         SuitorMatcher sm(G);
         sm.run();
-        INFO("Static: ", sm.getMatching().weight(G));
+
+        const double dmw = dm.getMatching().weight(G), smw = sm.getMatching().weight(G);
+        INFO("DYN: ", dmw);
+        INFO("Static: ", smw);
+        assert(dmw == smw);
     }
 }
 TEST_F(MatcherGTest, testLocalMaxMatching) {
