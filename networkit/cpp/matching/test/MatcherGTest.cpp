@@ -72,34 +72,38 @@ TEST_F(MatcherGTest, testSuitorMatcherWeighted) {
     }
 }
 
-TEST_F(MatcherGTest, testDynSuitorSingleAdd) {
-    Aux::Random::setSeed(1, false);
-    auto G = ErdosRenyiGenerator(401, 0.01, false).generate();
-    G = GraphTools::toWeighted(G);
-    G.sortOutEdgesByWeight();
+TEST_F(MatcherGTest, testDynSuitorSingleInsertionUnweighted) {
+    for (int seed : {1, 2, 3, 4, 5}) {
+        Aux::Random::setSeed(seed, false);
+        auto G = ErdosRenyiGenerator(1001, 0.01, false).generate();
+        G = GraphTools::toWeighted(G);
+        G.sortOutEdgesByWeight();
 
-    G.forNodePairs([&](const auto u, const auto v) {
-        if (G.hasEdge(u, v))
-            return;
-        INFO(u, ", ", v);
-        DynamicSuitorMatcher dyn(G);
-        dyn.run();
-        auto m = dyn.getMatching();
-        dyn.sanityCheck();
+        for (int i = 0; i < 1000; ++i) {
+            DynamicSuitorMatcher dyn(G);
+            dyn.run();
 
-        G.addEdge(u, v);
-        bool needUpdate = dyn.addEdge(WeightedEdge(u, v, 1));
-        G.updateAdjlistAfterEdgeAddition(u, v, needUpdate, dyn.neighborIterators);
-        if (needUpdate)
-            dyn.doUpdate();
-        dyn.postProcess();
-        dyn.sanityCheck();
-        m = dyn.getMatching();
-        SuitorMatcher sm(G);
-        sm.run();
-        const auto ms = sm.getMatching();
-        INFO("Dyn weight = ", m.weight(G), " static weight = ", ms.weight(G));
-    });
+            node u, v;
+            do {
+                u = GraphTools::randomNode(G);
+                v = GraphTools::randomNode(G);
+            } while (u == v || G.hasEdge(u, v));
+
+            G.addEdge(u, v);
+            G.updateAdjlistAfterEdgeAddition(u, v, dyn.neighborIterators);
+            dyn.addEdge(WeightedEdge(u, v, 1));
+            dyn.buildMatchig();
+            const double dynW = dyn.getMatching().weight(G);
+            dyn.sanityCheck();
+            SuitorMatcher sm(G);
+            sm.run();
+            sm.buildMatchig();
+            const double ms = sm.getMatching().weight(G);
+            assert(dynW == ms);
+            if (i % 100 == 0)
+                INFO("done ", i);
+        }
+    }
 }
 
 TEST_F(MatcherGTest, testDynSuitorSingleRem) {
@@ -118,12 +122,12 @@ TEST_F(MatcherGTest, testDynSuitorSingleRem) {
         G.processEdgeRemoval(u, v, G.weight(u, v), dyn.neighborIterators);
         if (doUpdate)
             dyn.doUpdate();
+        //        dyn.sanityCheck();
 
-        auto m = dyn.getMatching();
         SuitorMatcher sm(G);
         sm.run();
-        const auto ms = sm.getMatching();
-        INFO("Dyn weight = ", m.weight(G), " static weight = ", ms.weight(G));
+        INFO("Dyn weight = ", dyn.getMatching().weight(G),
+             " static weight = ", sm.getMatching().weight(G));
     }
 }
 

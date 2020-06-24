@@ -9,15 +9,18 @@ namespace NetworKit {
 // TODO: use stack also for single edge insertions, and get rid fo affectedNotInQueue
 // Remove all code aimed to enable multiple runs
 class DynamicSuitorMatcher final : public SuitorMatcher {
+
+    void setAffected(node u) {
+        assert(!affected[u]);
+        affected[u] = 1;
+        affectedNodes.push_back(u);
+    }
+
+    bool isBetterMatch(node u, node v, edgeweight ew) const noexcept {
+        return suitor[u] == none || (ws[u] < ew || (ws[u] == ew && v < suitor[u]));
+    }
+
 public:
-    std::vector<node> affectedNodes, affectedNotInQueue;
-    std::vector<unsigned char> affected;
-    std::vector<bool> inPath;
-
-    // Only used for batch insertions
-    std::vector<double> heaviestAddedWeight;
-    std::vector<node> heaviestAddedNode;
-
     DynamicSuitorMatcher(const Graph &G, bool allocateForBatch = false) : SuitorMatcher(G) {
         affected.resize(G.upperNodeIdBound(), 0);
         affectedNodes.reserve(G.numberOfNodes());
@@ -29,14 +32,22 @@ public:
         }
     }
 
+    std::vector<node> affectedNodes, affectedNotInQueue;
+    std::vector<unsigned char> affected;
+    std::vector<bool> inPath;
+
+    // Only used for batch insertions
+    std::vector<double> heaviestAddedWeight;
+    std::vector<node> heaviestAddedNode;
+
+
     void addBatch(const std::vector<WeightedEdge> &edges);
     void removeBatch(const std::vector<Edge> &edges);
-    bool addEdge(const WeightedEdge &edge);
+    void addEdge(const WeightedEdge &edge);
     bool removeEdge(node u, node v);
     void doUpdate();
 
-    void setAffected(node u);
-    void findSuitorAfterUpdate(node current);
+    void findSuitorAfterEdgeInsertion(node current);
     void findSuitorAfterBatchUpdate(node current);
     void findSuitorAfterBatchRemoval(node current);
 
@@ -63,11 +74,6 @@ public:
         return start;
     }
 
-    void postProcess() {
-        affectedNotInQueue.clear();
-        affectedNodes.clear();
-        std::fill(affected.begin(), affected.end(), 0);
-    }
 };
 
 } // namespace NetworKit

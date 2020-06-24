@@ -4,27 +4,15 @@
 
 namespace NetworKit {
 
-void DynamicSuitorMatcher::setAffected(node u) {
-    assert(!affected[u]);
-    affected[u] = 1;
-    affectedNodes.push_back(u);
-}
-
-bool DynamicSuitorMatcher::addEdge(const WeightedEdge &edge) {
-
-    const auto isBetterMatch = [&](node u, node v, edgeweight ew) -> bool {
-        return suitor[u] == none || (ws[u] < ew || (ws[u] == ew && v < suitor[u]));
-    };
-
-    // TODO The first two checks are not needed if we have single edge insertions
-    if (!affected[edge.u] && !affected[edge.v] && isBetterMatch(edge.u, edge.v, edge.weight)
-        && isBetterMatch(edge.v, edge.u, edge.weight)) {
+void DynamicSuitorMatcher::addEdge(const WeightedEdge &edge) {
+    if (isBetterMatch(edge.u, edge.v, edge.weight) && isBetterMatch(edge.v, edge.u, edge.weight)) {
         setAffected(edge.u);
-        setAffected(edge.v);
-        return true;
+        while (!affectedNodes.empty()) {
+            const node top = affectedNodes.back();
+            affectedNodes.pop_back();
+            findSuitorAfterBatchUpdate(top);
+        }
     }
-
-    return false;
 }
 
 void DynamicSuitorMatcher::addBatch(const std::vector<WeightedEdge> &edges) {
@@ -33,9 +21,6 @@ void DynamicSuitorMatcher::addBatch(const std::vector<WeightedEdge> &edges) {
 #endif
 
     INFO("Adding batch of ", edges.size(), " edges.");
-    const auto isBetterMatch = [&](node u, node v, edgeweight ew) -> bool {
-        return suitor[u] == none || (ws[u] < ew || (ws[u] == ew && v < suitor[u]));
-    };
 
     for (const auto &edge : edges) {
         INFO("Handling edge ", edge.u, " ", edge.v);
@@ -137,7 +122,7 @@ bool DynamicSuitorMatcher::removeEdge(node u, node v) {
 }
 
 void DynamicSuitorMatcher::findSuitorAfterBatchUpdate(node current) {
-    static bool print = true;
+    static bool print = false;
     bool done = false;
 
     std::vector<bool> inPath(G->upperNodeIdBound(), false);
@@ -268,15 +253,14 @@ void DynamicSuitorMatcher::findSuitorAfterBatchRemoval(node current) {
     } while (!done);
 }
 
-void DynamicSuitorMatcher::findSuitorAfterUpdate(node current) {
+void DynamicSuitorMatcher::findSuitorAfterEdgeInsertion(node current) {
     bool done = false;
 
     do {
-
         node partner = suitor[current];
         edgeweight heaviest = ws[current];
 
-        for (auto &iter = neighborIterators[current]; iter < G->degree(current); ++iter) {
+        for (index &iter = neighborIterators[current]; iter < G->degree(current); ++iter) {
             const node v = G->outEdges[current][iter];
             const edgeweight weight = G->outEdgeWeights[current][iter];
             if (weight >= heaviest
@@ -322,12 +306,6 @@ void DynamicSuitorMatcher::findSuitorAfterUpdate(node current) {
 void DynamicSuitorMatcher::doUpdate() {
 #ifndef NDEBUG
     checkSortedEdges();
-#endif
-    for (index i = 0; i < affectedNodes.size(); ++i)
-        findSuitorAfterUpdate(affectedNodes[i]);
-
-#ifndef NDEBUG
-    checkMatching();
 #endif
 }
 

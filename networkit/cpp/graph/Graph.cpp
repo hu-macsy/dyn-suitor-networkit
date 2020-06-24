@@ -390,8 +390,7 @@ void Graph::compactEdges() {
     });
 }
 
-void Graph::updateAdjlistAfterEdgeAddition(node u, node v, bool updateIterators,
-                                           std::vector<index> &neighborIterators) {
+void Graph::updateAdjlistAfterEdgeAddition(node u, node v, std::vector<index> &neighborIterators) {
     assert(hasEdge(u, v));
     const auto compare = [](node x, node y, edgeweight ewx, edgeweight ewy) -> bool {
         return (ewx > ewy) || (ewx == ewy && x < y);
@@ -410,7 +409,7 @@ void Graph::updateAdjlistAfterEdgeAddition(node u, node v, bool updateIterators,
         adjList[i] = lastNode;
         weights[i] = lastWeight;
         if (neighborIterators[x] >= i) {
-            if (updateIterators)
+            if (x == u)
                 neighborIterators[x] = i;
             else
                 ++neighborIterators[x];

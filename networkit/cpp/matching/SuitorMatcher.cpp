@@ -89,7 +89,8 @@ void SuitorMatcher::buildMatchig() {
         if (suitor[u] != none) {
             assert(u == suitor[suitor[u]]);
             M.match(u, suitor[u]);
-        }
+        } else
+            neighborIterators[u] = G->degree(u);
     });
 }
 
