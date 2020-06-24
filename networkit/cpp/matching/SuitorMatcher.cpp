@@ -12,17 +12,9 @@ namespace NetworKit {
 SuitorMatcher::SuitorMatcher(const Graph &G) : Matcher(G) {
     if (G.isDirected())
         throw std::runtime_error("Matcher only defined for undirected graphs");
-}
-
-void SuitorMatcher::init() {
-    // preparation of the two arrays for finding suitor
-    std::fill(suitor.begin(), suitor.end(), none);
-    suitor.resize(G->upperNodeIdBound(), none);
-    std::fill(ws.begin(), ws.end(), 0);
-    ws.resize(G->upperNodeIdBound(), 0);
-    neighborIterators.clear();
-    neighborIterators.resize(G->upperNodeIdBound(), 0);
-    M.clear();
+    suitor.resize(G.upperNodeIdBound(), none);
+    ws.resize(G.upperNodeIdBound(), 0);
+    neighborIterators.resize(G.upperNodeIdBound(), 0);
 }
 
 void SuitorMatcher::findSuitorOriginal(node current) {
@@ -63,7 +55,7 @@ void SuitorMatcher::findSuitor(node current) {
         node partner = suitor[current];
         edgeweight heaviest = ws[current];
 
-        for (auto &iter = neighborIterators[current]; iter < G->degree(current); ++iter) {
+        for (index &iter = neighborIterators[current]; iter < G->degree(current); ++iter) {
             const node v = G->outEdges[current][iter];
             const edgeweight weight = G->outEdgeWeights[current][iter];
             if (weight >= heaviest
@@ -92,36 +84,27 @@ void SuitorMatcher::findSuitor(node current) {
     } while (!done);
 }
 
-void SuitorMatcher::matchSuitor(node u) {
-    if (suitor[u] == none)
-        return;
-
-    if (suitor[u] != none && u == suitor[suitor[u]]) {
-        M.match(u, suitor[u]);
-    }
+void SuitorMatcher::buildMatchig() {
+    G->forNodes([&](node u) {
+        if (suitor[u] != none) {
+            assert(u == suitor[suitor[u]]);
+            M.match(u, suitor[u]);
+        }
+    });
 }
 
 void SuitorMatcher::run() {
-    init();
 #ifndef NDEBUG
     checkSortedEdges();
 #endif
     G->forNodes([&](const auto u) { findSuitor(u); });
-    // match vertices with its suitors
-    G->forNodes([&](const auto u) { matchSuitor(u); });
-#ifndef NDEBUG
-    checkMatching();
-#endif
 }
 
 void SuitorMatcher::runOriginal() {
-    init();
-    G->forNodes([&](const auto u) { findSuitorOriginal(u); });
-    // match vertices with its suitors
-    G->forNodes([&](const auto u) { matchSuitor(u); });
 #ifndef NDEBUG
-    checkMatching();
+    checkSortedEdges();
 #endif
+    G->forNodes([&](const auto u) { findSuitorOriginal(u); });
 }
 
 #ifndef NDEBUG
@@ -154,6 +137,25 @@ void SuitorMatcher::checkSortedEdges() const {
             prevNode = v;
         });
     });
+}
+
+void SuitorMatcher::sanityCheck() const {
+    checkMatching();
+    G->forNodes([&](const auto u) {
+        if (!M.isMatched(u)) {
+            if (neighborIterators[u] != G->degree(u))
+                INFO("error in node ", u);
+            assert(neighborIterators[u] == G->degree(u));
+            assert(ws[u] == 0);
+            assert(suitor[u] == none);
+            G->forNeighborsOf(u, [&](const node v, const edgeweight ew) {
+                assert(M.isMatched(v));
+                const node mv = suitor[v];
+                assert(G->weight(v, mv) > ew || (G->weight(v, mv) == ew && mv < u));
+            });
+        }
+    });
+    G->forEdges([&](const node u, const node v) { assert(M.isMatched(u) || M.isMatched(v)); });
 }
 #endif
 

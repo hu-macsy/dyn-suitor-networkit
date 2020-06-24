@@ -2113,7 +2113,7 @@ TEST_P(GraphGTest, testSortEdgesByWeight) {
     constexpr count n = 100;
     auto G = createGraph(n, 10 * n);
 
-    G.sortOutEdgesByWeight(std::greater<edgeweight>());
+    G.sortOutEdgesByWeight();
     G.forNodes([&](const node u) {
         if (G.degree(u) < 1)
             return;
@@ -2123,18 +2123,6 @@ TEST_P(GraphGTest, testSortEdgesByWeight) {
             prevW = w;
         });
     });
-
-    G.sortOutEdgesByWeight(std::less<edgeweight>());
-    G.forNodes([&](const node u) {
-        if (G.degree(u) < 1)
-            return;
-        edgeweight prevW = std::numeric_limits<edgeweight>::min();
-        G.forNeighborsOf(u, [&](const node v, const edgeweight w) {
-            EXPECT_LE(prevW, w);
-            prevW = w;
-        });
-    });
-
 }
 
 TEST_P(GraphGTest, testSortEdges) {

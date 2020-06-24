@@ -25,29 +25,58 @@ namespace NetworKit {
 
 class MatcherGTest : public testing::Test {};
 
-TEST_F(MatcherGTest, testSuitorMatcher) {
-    Aux::Random::setSeed(1, false);
-    auto G = ErdosRenyiGenerator(1001, 0.01, false).generate();
-    G.removeSelfLoops();
-    G.removeMultiEdges();
-    //    G.forEdges([&](node u, node v) { G.setWeight(u, v, Aux::Random::probability()); });
-    G.sortOutEdgesByWeight(std::greater<edgeweight>());
-    SuitorMatcher sm(G);
-    sm.run();
-    const auto m = sm.getMatching();
-    INFO("Weight = ", m.weight(G));
-    sm.sanityCheck();
-    SuitorMatcher sm2(G);
-    sm2.runOriginal();
-    const auto m2 = sm2.getMatching();
-    INFO("Weight = ", m2.weight(G));
+TEST_F(MatcherGTest, testSuitorMatcherUnweighted) {
+    for (int seed : {1, 2, 3, 4, 5}) {
+        Aux::Random::setSeed(seed, false);
+        auto G = ErdosRenyiGenerator(1001, 0.01, false).generate();
+        G = GraphTools::toWeighted(G);
+        G.removeSelfLoops();
+        G.removeMultiEdges();
+        G.sortOutEdgesByWeight();
+        SuitorMatcher sm(G);
+        sm.run();
+        sm.buildMatchig();
+        const auto m = sm.getMatching().weight(G);
+        INFO("Weight = ", m);
+        sm.sanityCheck();
+        SuitorMatcher sm2(G);
+        sm2.runOriginal();
+        sm2.buildMatchig();
+        const auto m2 = sm2.getMatching().weight(G);
+        INFO("Weight = ", m2);
+        assert(m == m2);
+    }
+}
+
+TEST_F(MatcherGTest, testSuitorMatcherWeighted) {
+    for (int seed : {1, 2, 3, 4, 5}) {
+        Aux::Random::setSeed(seed, false);
+        auto G = ErdosRenyiGenerator(1001, 0.01, false).generate();
+        G.removeSelfLoops();
+        G.removeMultiEdges();
+        G = GraphTools::toWeighted(G);
+        G.forEdges([&](node u, node v) { G.setWeight(u, v, Aux::Random::probability()); });
+        G.sortOutEdgesByWeight();
+        SuitorMatcher sm(G);
+        sm.run();
+        sm.buildMatchig();
+        const auto m = sm.getMatching().weight(G);
+        INFO("Weight = ", m);
+        sm.sanityCheck();
+        SuitorMatcher sm2(G);
+        sm2.runOriginal();
+        sm2.buildMatchig();
+        const auto m2 = sm2.getMatching().weight(G);
+        INFO("Weight = ", m2);
+        assert(m == m2);
+    }
 }
 
 TEST_F(MatcherGTest, testDynSuitorSingleAdd) {
     Aux::Random::setSeed(1, false);
     auto G = ErdosRenyiGenerator(401, 0.01, false).generate();
     G = GraphTools::toWeighted(G);
-    G.sortOutEdgesByWeight(std::greater<edgeweight>());
+    G.sortOutEdgesByWeight();
 
     G.forNodePairs([&](const auto u, const auto v) {
         if (G.hasEdge(u, v))
@@ -77,7 +106,7 @@ TEST_F(MatcherGTest, testDynSuitorSingleRem) {
     Aux::Random::setSeed(1, false);
     auto G = ErdosRenyiGenerator(1001, 0.01, false).generate();
     G = GraphTools::toWeighted(G);
-    G.sortOutEdgesByWeight(std::greater<edgeweight>());
+    G.sortOutEdgesByWeight();
     const std::vector<Edge> edges(G.edgeRange().begin(), G.edgeRange().end());
 
     for (const auto &edge : edges) {
@@ -115,7 +144,7 @@ TEST_F(MatcherGTest, testDynSuitorBatchIns) {
             ++additionsPerNode[v];
         }
 
-        G.sortOutEdgesByWeight(std::greater<edgeweight>());
+        G.sortOutEdgesByWeight();
         DynamicSuitorMatcher dm(G, true);
         dm.run();
 
@@ -137,7 +166,7 @@ TEST_F(MatcherGTest, testDynSuitorBatchRem) {
         auto G = ErdosRenyiGenerator(100, 0.05, false).generate();
         G = GraphTools::toWeighted(G);
 
-        G.sortOutEdgesByWeight(std::greater<edgeweight>());
+        G.sortOutEdgesByWeight();
         DynamicSuitorMatcher dm(G, true);
         dm.run();
 

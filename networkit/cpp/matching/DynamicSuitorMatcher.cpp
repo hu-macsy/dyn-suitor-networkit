@@ -326,10 +326,6 @@ void DynamicSuitorMatcher::doUpdate() {
     for (index i = 0; i < affectedNodes.size(); ++i)
         findSuitorAfterUpdate(affectedNodes[i]);
 
-    for (const node u : affectedNodes)
-        matchSuitor(u);
-    for (const node u : affectedNotInQueue)
-        matchSuitor(u);
 #ifndef NDEBUG
     checkMatching();
 #endif

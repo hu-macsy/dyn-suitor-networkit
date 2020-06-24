@@ -1111,8 +1111,7 @@ public:
     /**
      * Sorts the adjacency arrays by edgeweight.
      */
-    template <class Compare>
-    void sortOutEdgesByWeight(Compare cmp) {
+    void sortOutEdgesByWeight() {
         if (!isWeighted()) {
             WARN("The graph is unweighted, sortEdgesByWeight would not have any effect");
             return;
@@ -1134,7 +1133,7 @@ public:
             std::sort(indices.begin(), indices.end(), [&](const auto x, const auto y) -> bool {
                 const bool sameWeight = weights[x] == weights[y];
                 return (sameWeight && adjList[x] < adjList[y])
-                       || (!sameWeight && cmp(weights[x], weights[y]));
+                       || (!sameWeight && weights[x] > weights[y]);
             });
             i = 0;
             for (index idx : indices) {
@@ -1176,7 +1175,8 @@ public:
                                const std::vector<unsigned char> &affected,
                                std::vector<index> &iterators);
 
-    void processBatchRemovals(const std::vector<index> &heaviestRemovals, count updates, std::vector<index> &iterators);
+    void processBatchRemovals(const std::vector<index> &heaviestRemovals, count updates,
+                              std::vector<index> &iterators);
 
     void setHalfEdgeRemoved(node u, index idx) { outEdges[u][idx] = none; }
     bool isEdgeRemoved(node u, index idx) const { return outEdges[u][idx] == none; }
