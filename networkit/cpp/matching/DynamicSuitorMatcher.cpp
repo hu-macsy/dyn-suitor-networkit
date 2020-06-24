@@ -37,41 +37,7 @@ void DynamicSuitorMatcher::addBatch(const std::vector<WeightedEdge> &edges) {
         return suitor[u] == none || (ws[u] < ew || (ws[u] == ew && v < suitor[u]));
     };
 
-    const auto updateHeaviest = [&](node u, node v, edgeweight weight) -> void {
-        node &heaviestNodeU = heaviestAddedNode[u];
-        if (heaviestNodeU != none) {
-            heaviestAddedNode[heaviestNodeU] = none;
-            heaviestAddedWeight[heaviestNodeU] = -1.;
-        }
-        heaviestNodeU = v;
-        heaviestAddedWeight[u] = weight;
-    };
-
     for (const auto &edge : edges) {
-        if (isBetterMatch(edge.u, edge.v, edge.weight)
-            && isBetterMatch(edge.v, edge.u, edge.weight)) {
-            const double heaviest =
-                std::max(heaviestAddedWeight[edge.u], heaviestAddedWeight[edge.v]);
-            if (edge.weight > heaviest) {
-                updateHeaviest(edge.u, edge.v, edge.weight);
-                updateHeaviest(edge.v, edge.u, edge.weight);
-            } else if (edge.weight == heaviest && edge.u < heaviestAddedNode[edge.v]
-                       && edge.v < heaviestAddedNode[edge.u]) {
-                updateHeaviest(edge.u, edge.v, edge.weight);
-                updateHeaviest(edge.v, edge.u, edge.weight);
-            }
-        }
-    }
-
-    std::vector<WeightedEdge> heavyEdges;
-    G->forNodes([&](const node u) {
-        if (heaviestAddedNode[u] == none)
-            return;
-        if (u < heaviestAddedNode[u])
-            heavyEdges.emplace_back(u, heaviestAddedNode[u], 1);
-    });
-
-    for (auto &edge : heavyEdges) {
         INFO("Handling edge ", edge.u, " ", edge.v);
         for (node x : {edge.u, edge.v})
             INFO("suitor[", x, "] = ", suitor[x], ", points to ",
