@@ -39,7 +39,6 @@ public:
     bool removeEdge(node u, node v);
 
     void findSuitorAfterEdgeUpdate(node current);
-    bool print = false;
 
     index findNeighborIndex(index start, index end, node u, node target, edgeweight ew) const {
         const auto &adjList = G->outEdges[u];
