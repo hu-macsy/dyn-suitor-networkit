@@ -335,7 +335,7 @@ TEST_F(MatcherGTest, testDynSuitorBatchRemUnweighted) {
             updateHR(v, u);
         }
 
-        G.processBatchRemovals(affectedNodes, heaviestRemovals, nRemovals, dm.neighborIterators);
+        G.processBatchRemovals(affectedNodes, heaviestRemovals, dm.neighborIterators);
         dm.removeBatch(edges);
         dm.buildMatchig();
         dm.sanityCheck();
@@ -397,7 +397,7 @@ TEST_F(MatcherGTest, testDynSuitorBatchRemWeighted) {
             updateHR(v, u);
         }
 
-        G.processBatchRemovals(affectedNodes, heaviestRemovals, nRemovals, dm.neighborIterators);
+        G.processBatchRemovals(affectedNodes, heaviestRemovals, dm.neighborIterators);
         dm.removeBatch(edges);
         dm.buildMatchig();
         dm.sanityCheck();

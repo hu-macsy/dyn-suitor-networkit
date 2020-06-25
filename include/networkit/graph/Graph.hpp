@@ -1172,11 +1172,11 @@ public:
     }
 
     void processBatchInsertions(const std::vector<node> &affectedNodes,
-                               const std::vector<count> &additionsPerNode,
-                               std::vector<index> &iterators);
+                                const std::vector<count> &additionsPerNode,
+                                std::vector<index> &iterators);
 
     void processBatchRemovals(const std::vector<node> &affectedNodes,
-                              const std::vector<index> &heaviestRemovals, count updates,
+                              const std::vector<index> &heaviestRemovals,
                               std::vector<index> &iterators);
 
     void setHalfEdgeRemoved(node u, index idx) { outEdges[u][idx] = none; }

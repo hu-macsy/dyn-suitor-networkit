@@ -548,8 +548,9 @@ void Graph::processBatchInsertions(const std::vector<node> &affectedNodes,
 }
 
 void Graph::processBatchRemovals(const std::vector<node> &affectedNodes,
-                                 const std::vector<index> &heaviestRemovals, count totalRemovals,
+                                 const std::vector<index> &heaviestRemovals,
                                  std::vector<index> &iterators) {
+    count totalRemovals = 0;
     for (const node u : affectedNodes) {
         const index heaviestRemoval = heaviestRemovals[u];
         assert(heaviestRemoval != none);
@@ -573,22 +574,15 @@ void Graph::processBatchRemovals(const std::vector<node> &affectedNodes,
             }
         }
 
+        totalRemovals += removals;
+
         adjList.resize(adjList.size() - removals);
         weights.resize(weights.size() - removals);
         iterators[u] = std::min(adjList.size(), iterators[u]);
         assert(iterators[u] <= adjList.size());
     }
 
-#ifndef NDEBUG
-    count totalEdges = 0;
-    forNodes([&](node u) {
-        forNeighborsOf(u, [&](node v) { assert(v != none); });
-        totalEdges += outEdges[u].size();
-    });
-    assert(totalEdges % 2 == 0);
-    assert(totalEdges / 2 == m - totalRemovals);
-#endif
-    m -= totalRemovals;
+    m -= totalRemovals / 2;
 }
 
 void Graph::sortEdges() {
