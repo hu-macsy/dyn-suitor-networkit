@@ -390,7 +390,7 @@ void Graph::compactEdges() {
     });
 }
 
-void Graph::updateAdjlistAfterEdgeAddition(node u, node v, std::vector<index> &neighborIterators) {
+void Graph::updateAdjlistAfterEdgeInsertion(node u, node v, std::vector<index> &neighborIterators) {
     assert(hasEdge(u, v));
     const auto compare = [](node x, node y, edgeweight ewx, edgeweight ewy) -> bool {
         return (ewx > ewy) || (ewx == ewy && x < y);

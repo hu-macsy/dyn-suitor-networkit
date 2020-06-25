@@ -90,7 +90,7 @@ TEST_F(MatcherGTest, testDynSuitorSingleInsertionUnweighted) {
             } while (u == v || G.hasEdge(u, v));
 
             G.addEdge(u, v);
-            G.updateAdjlistAfterEdgeAddition(u, v, dyn.neighborIterators);
+            G.updateAdjlistAfterEdgeInsertion(u, v, dyn.neighborIterators);
             dyn.addEdge(WeightedEdge(u, v, 1));
             dyn.buildMatchig();
             const double dynW = dyn.getMatching().weight(G);
@@ -125,7 +125,7 @@ TEST_F(MatcherGTest, testDynSuitorSingleInsertionWeighted) {
             } while (u == v || G.hasEdge(u, v));
 
             G.addEdge(u, v);
-            G.updateAdjlistAfterEdgeAddition(u, v, dyn.neighborIterators);
+            G.updateAdjlistAfterEdgeInsertion(u, v, dyn.neighborIterators);
             dyn.addEdge(WeightedEdge(u, v, 1));
             dyn.buildMatchig();
             const double dynW = dyn.getMatching().weight(G);
