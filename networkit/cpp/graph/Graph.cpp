@@ -420,8 +420,7 @@ void Graph::updateAdjlistAfterEdgeAddition(node u, node v, std::vector<index> &n
     updateAdjlist(v);
 }
 
-void Graph::updateAdjlistAfterEdgeRemoval(node u, node v, edgeweight ew,
-                                          std::vector<index> &neighborIterators) {
+void Graph::updateAdjlistAfterEdgeRemoval(node u, node v, edgeweight ew) {
     assert(hasEdge(u, v));
 
     const auto updateAdjlist = [&](node x, node y, edgeweight ew) -> void {
@@ -436,11 +435,6 @@ void Graph::updateAdjlistAfterEdgeRemoval(node u, node v, edgeweight ew,
         }
         adjList.pop_back();
         weights.pop_back();
-
-        //        if (neighborIterators[x] == idx)
-        //            neighborIterators[x] = 0;
-        //        else if (neighborIterators[x] > idx)
-        //            --neighborIterators[x];
     };
 
     updateAdjlist(u, v, ew);

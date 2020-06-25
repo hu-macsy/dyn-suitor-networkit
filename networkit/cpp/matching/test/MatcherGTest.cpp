@@ -152,7 +152,7 @@ TEST_F(MatcherGTest, testDynSuitorSingleRemUnweighted) {
             DynamicSuitorMatcher dyn(G);
             dyn.run();
             const auto [u, v] = GraphTools::randomEdge(G, true);
-            G.updateAdjlistAfterEdgeRemoval(u, v, G.weight(u, v), dyn.neighborIterators);
+            G.updateAdjlistAfterEdgeRemoval(u, v, G.weight(u, v));
             dyn.removeEdge(u, v);
             dyn.buildMatchig();
             dyn.sanityCheck();
@@ -179,7 +179,7 @@ TEST_F(MatcherGTest, testDynSuitorSingleRemWeighted) {
             DynamicSuitorMatcher dyn(G);
             dyn.run();
             const auto [u, v] = GraphTools::randomEdge(G, true);
-            G.updateAdjlistAfterEdgeRemoval(u, v, G.weight(u, v), dyn.neighborIterators);
+            G.updateAdjlistAfterEdgeRemoval(u, v, G.weight(u, v));
             INFO("Handling edge ", u, ", ", v);
             dyn.removeEdge(u, v);
             dyn.buildMatchig();

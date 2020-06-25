@@ -1147,8 +1147,7 @@ public:
     }
 
     void updateAdjlistAfterEdgeAddition(node u, node v, std::vector<index> &neighborIterators);
-    void updateAdjlistAfterEdgeRemoval(node u, node v, edgeweight ew,
-                                       std::vector<index> &neighborIterators);
+    void updateAdjlistAfterEdgeRemoval(node u, node v, edgeweight ew);
 
     index binSearch(index start, index end, node target, edgeweight ew,
                     const std::vector<node> &adjList, const std::vector<edgeweight> &weights) {
