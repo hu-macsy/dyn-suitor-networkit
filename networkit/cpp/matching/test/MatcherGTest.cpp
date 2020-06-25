@@ -297,6 +297,7 @@ TEST_F(MatcherGTest, testDynSuitorBatchRemUnweighted) {
         std::vector<Edge> edges;
         std::unordered_set<Edge> removals;
         std::vector<index> heaviestRemovals(G.upperNodeIdBound(), none);
+        std::vector<node> affectedNodes;
         for (int i = 0; i < nRemovals; ++i) {
             node u, v;
             do {
@@ -314,6 +315,8 @@ TEST_F(MatcherGTest, testDynSuitorBatchRemUnweighted) {
                         break;
                     ++idx;
                 }
+                if (heaviestRemovals[x] == none)
+                    affectedNodes.push_back(x);
                 heaviestRemovals[x] = std::min(heaviestRemovals[x], idx);
                 G.outEdges[x][idx] = none;
 
@@ -325,7 +328,7 @@ TEST_F(MatcherGTest, testDynSuitorBatchRemUnweighted) {
             updateHR(v, u);
         }
 
-        G.processBatchRemovals(heaviestRemovals, nRemovals, dm.neighborIterators);
+        G.processBatchRemovals(affectedNodes, heaviestRemovals, nRemovals, dm.neighborIterators);
         dm.removeBatch(edges);
         dm.buildMatchig();
         dm.sanityCheck();
@@ -356,6 +359,7 @@ TEST_F(MatcherGTest, testDynSuitorBatchRemWeighted) {
         std::vector<Edge> edges;
         std::unordered_set<Edge> removals;
         std::vector<index> heaviestRemovals(G.upperNodeIdBound(), none);
+        std::vector<node> affectedNodes;
         for (int i = 0; i < nRemovals; ++i) {
             node u, v;
             do {
@@ -373,6 +377,8 @@ TEST_F(MatcherGTest, testDynSuitorBatchRemWeighted) {
                         break;
                     ++idx;
                 }
+                if (heaviestRemovals[x] == none)
+                    affectedNodes.push_back(x);
                 heaviestRemovals[x] = std::min(heaviestRemovals[x], idx);
                 G.outEdges[x][idx] = none;
 
@@ -384,7 +390,7 @@ TEST_F(MatcherGTest, testDynSuitorBatchRemWeighted) {
             updateHR(v, u);
         }
 
-        G.processBatchRemovals(heaviestRemovals, nRemovals, dm.neighborIterators);
+        G.processBatchRemovals(affectedNodes, heaviestRemovals, nRemovals, dm.neighborIterators);
         dm.removeBatch(edges);
         dm.buildMatchig();
         dm.sanityCheck();
