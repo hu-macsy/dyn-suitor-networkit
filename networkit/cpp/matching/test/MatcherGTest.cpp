@@ -326,6 +326,66 @@ TEST_F(MatcherGTest, testDynSuitorBatchRemUnweighted) {
         assert(dmw == smw);
     }
 }
+
+TEST_F(MatcherGTest, testDynSuitorBatchRemWeighted) {
+    for (int seed : {1, 2, 3, 4, 5}) {
+        Aux::Random::setSeed(seed, false);
+        auto G = ErdosRenyiGenerator(1000, 0.1, false).generate();
+        G = GraphTools::toWeighted(G);
+        G.forEdges([&G](node u, node v) { G.setWeight(u, v, Aux::Random::probability()); });
+
+        G.sortOutEdgesByWeight();
+        DynamicSuitorMatcher dm(G);
+        dm.run();
+
+        const count nRemovals = 2000;
+        std::vector<Edge> edges;
+        std::unordered_set<Edge> removals;
+        std::vector<index> heaviestRemovals(G.upperNodeIdBound(), none);
+        for (int i = 0; i < nRemovals; ++i) {
+            node u, v;
+            do {
+                std::tie(u, v) = GraphTools::randomEdge(G);
+                if (u > v)
+                    std::swap(u, v);
+            } while (u == none || v == none || removals.find(Edge(u, v)) != removals.end());
+
+            edges.emplace_back(u, v);
+
+            auto updateHR = [&](node x, node y) {
+                index idx = 0;
+                for (node neighbor : G.neighborRange(x)) {
+                    if (neighbor == y)
+                        break;
+                    ++idx;
+                }
+                heaviestRemovals[x] = std::min(heaviestRemovals[x], idx);
+                G.outEdges[x][idx] = none;
+
+                for (int i = 0; i < heaviestRemovals[x]; ++i)
+                    assert(G.outEdges[x][i] != none);
+            };
+
+            updateHR(u, v);
+            updateHR(v, u);
+        }
+
+        G.processBatchRemovals(heaviestRemovals, nRemovals, dm.neighborIterators);
+        dm.removeBatch(edges);
+        dm.buildMatchig();
+        dm.sanityCheck();
+
+        SuitorMatcher sm(G);
+        sm.run();
+        sm.buildMatchig();
+
+        const double dmw = dm.getMatching().weight(G), smw = sm.getMatching().weight(G);
+        INFO("DYN: ", dmw);
+        INFO("Static: ", smw);
+        assert(dmw == smw);
+    }
+}
+
 TEST_F(MatcherGTest, testLocalMaxMatching) {
     count n = 50;
     Graph G(n);

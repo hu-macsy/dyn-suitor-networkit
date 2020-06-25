@@ -93,7 +93,6 @@ void DynamicSuitorMatcher::removeBatch(const std::vector<Edge> &edges) {
     checkSortedEdges();
 #endif
 
-    print = true;
     for (const auto &edge : edges) {
         if (suitor[edge.u] == edge.v) {
             affectedNodes.clear();
