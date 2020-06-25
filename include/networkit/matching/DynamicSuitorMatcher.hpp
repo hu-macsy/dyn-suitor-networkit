@@ -32,6 +32,7 @@ public:
 
     std::vector<node> affectedNodes, affectedNotInQueue;
     std::vector<bool> affected, inPath;
+    count handledEdges = 0;
 
     void addBatch(const std::vector<WeightedEdge> &edges);
     void removeBatch(const std::vector<Edge> &edges);

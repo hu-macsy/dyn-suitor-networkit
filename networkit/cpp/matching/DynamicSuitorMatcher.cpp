@@ -36,10 +36,12 @@ void DynamicSuitorMatcher::addBatch(const std::vector<WeightedEdge> &edges) {
     checkSortedEdges();
 #endif
 
+    handledEdges = 0;
     for (const auto &edge : edges) {
         if (!isBetterMatch(edge.u, edge.v, edge.weight)
             || !isBetterMatch(edge.v, edge.u, edge.weight))
             continue;
+        ++handledEdges;
 
         std::fill(affected.begin(), affected.end(), false);
         neighborIterators[edge.u] =
@@ -91,8 +93,10 @@ void DynamicSuitorMatcher::removeBatch(const std::vector<Edge> &edges) {
     checkSortedEdges();
 #endif
 
+    handledEdges = 0;
     for (const auto &edge : edges) {
         if (suitor[edge.u] == edge.v) {
+            ++handledEdges;
             affectedNodes.clear();
             std::fill(affected.begin(), affected.end(), false);
 
