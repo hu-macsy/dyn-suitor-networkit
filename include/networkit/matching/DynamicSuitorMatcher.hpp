@@ -20,6 +20,8 @@ class DynamicSuitorMatcher final : public SuitorMatcher {
         return suitor[u] == none || (ws[u] < ew || (ws[u] == ew && v < suitor[u]));
     }
 
+    bool partnerIteratorNeedsUpdate(node current, node partner, edgeweight heaviest) const noexcept;
+
 public:
     DynamicSuitorMatcher(const Graph &G) : SuitorMatcher(G) {
         affected.resize(G.upperNodeIdBound());
@@ -38,7 +40,9 @@ public:
     void doUpdate();
 
     void findSuitorAfterEdgeInsertion(node current);
+    void findSuitorAfterEdgeRemoval(node current);
     void findSuitorAfterBatchRemoval(node current);
+    bool print = false;
 
     index findNeighborIndex(index start, index end, node u, node target, edgeweight ew) const {
         const auto &adjList = G->outEdges[u];

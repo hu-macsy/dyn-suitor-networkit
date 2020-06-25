@@ -437,10 +437,10 @@ void Graph::processEdgeRemoval(node u, node v, edgeweight ew,
         adjList.pop_back();
         weights.pop_back();
 
-        if (neighborIterators[x] == idx)
-            neighborIterators[x] = 0;
-        else if (neighborIterators[x] > idx)
-            --neighborIterators[x];
+//        if (neighborIterators[x] == idx)
+//            neighborIterators[x] = 0;
+//        else if (neighborIterators[x] > idx)
+//            --neighborIterators[x];
     };
 
     updateAdjlist(u, v, ew);
@@ -580,12 +580,12 @@ void Graph::processBatchRemovals(const std::vector<index> &heaviestRemovals, cou
 
         auto &adjList = outEdges[u];
         auto &weights = outEdgeWeights[u];
-        while (iterators[u] < degree(u) && adjList[iterators[u]] == none)
+        while (iterators[u] < adjList.size() && adjList[iterators[u]] == none)
             ++iterators[u];
 
         count removals = 1;
         index idx = heaviestRemoval;
-        for (index i = heaviestRemoval + 1; i < degree(u); ++i) {
+        for (index i = heaviestRemoval + 1; i < adjList.size(); ++i) {
             if (adjList[i] == none) {
                 ++removals;
             } else {
@@ -599,6 +599,8 @@ void Graph::processBatchRemovals(const std::vector<index> &heaviestRemovals, cou
 
         adjList.resize(adjList.size() - removals);
         weights.resize(weights.size() - removals);
+        iterators[u] = std::min(adjList.size(), iterators[u]);
+        assert(iterators[u] <= adjList.size());
     });
 #ifndef NDEBUG
     count totalEdges = 0;
