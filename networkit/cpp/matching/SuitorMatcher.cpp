@@ -111,18 +111,6 @@ void SuitorMatcher::runOriginal() {
 }
 
 #ifndef NDEBUG
-void SuitorMatcher::checkMatching() const {
-    G->forNodes([&](const auto u) {
-        if (M.isMatched(u))
-            return;
-        G->forNeighborsOf(u, [&](const node v) {
-            if (!M.isMatched(v))
-                INFO("Error, ", u, " not matched and its neighbor ", v, " is not matched");
-            assert(M.isMatched(v));
-        });
-    });
-}
-
 void SuitorMatcher::checkSortedEdges() const {
     G->forNodes([&](const auto u) {
         edgeweight prev = std::numeric_limits<edgeweight>::max();
@@ -142,8 +130,18 @@ void SuitorMatcher::checkSortedEdges() const {
     });
 }
 
+#endif
+
 void SuitorMatcher::sanityCheck() const {
-    checkMatching();
+    G->forNodes([&](const auto u) {
+        if (M.isMatched(u))
+            return;
+        G->forNeighborsOf(u, [&](const node v) {
+            if (!M.isMatched(v))
+                INFO("Error, ", u, " not matched and its neighbor ", v, " is not matched");
+            assert(M.isMatched(v));
+        });
+    });
     G->forNodes([&](const auto u) {
         if (!M.isMatched(u)) {
             if (neighborIterators[u] != G->degree(u))
@@ -160,6 +158,5 @@ void SuitorMatcher::sanityCheck() const {
     });
     G->forEdges([&](const node u, const node v) { assert(M.isMatched(u) || M.isMatched(v)); });
 }
-#endif
 
 } /* namespace NetworKit */

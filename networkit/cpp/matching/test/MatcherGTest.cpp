@@ -162,7 +162,7 @@ TEST_F(MatcherGTest, testDynSuitorSingleRemUnweighted) {
             sm.buildMatchig();
             assert(dyn.getMatching().weight(G) >= sm.getMatching().weight(G));
             if (i % 100 == 0)
-            INFO("Done ", i);
+                INFO("Done ", i);
         }
     }
 }
@@ -222,10 +222,13 @@ TEST_F(MatcherGTest, testDynSuitorBatchInsUnweighted) {
         G.sortOutEdgesByWeight();
         DynamicSuitorMatcher dm(G);
         dm.run();
+        std::vector<node> additions;
+        for (node u : affectedNodes)
+            additions.push_back(additionsPerNode[u]);
 
         for (auto &edge : wEdges)
             G.addEdge(edge.u, edge.v, edge.weight);
-        G.processBatchAdditions(affectedNodes, additionsPerNode, dm.affected, dm.neighborIterators);
+        G.processBatchAdditions(affectedNodes, additions, dm.affected, dm.neighborIterators);
         dm.addBatch(wEdges);
         dm.buildMatchig();
         dm.sanityCheck();
@@ -268,9 +271,13 @@ TEST_F(MatcherGTest, testDynSuitorBatchInsWeighted) {
         DynamicSuitorMatcher dm(G);
         dm.run();
 
+        std::vector<node> additions;
+        for (node u : affectedNodes)
+            additions.push_back(additionsPerNode[u]);
+
         for (auto &edge : wEdges)
             G.addEdge(edge.u, edge.v, edge.weight);
-        G.processBatchAdditions(affectedNodes, additionsPerNode, dm.affected, dm.neighborIterators);
+        G.processBatchAdditions(affectedNodes, additions, dm.affected, dm.neighborIterators);
         dm.addBatch(wEdges);
         dm.buildMatchig();
         dm.sanityCheck();

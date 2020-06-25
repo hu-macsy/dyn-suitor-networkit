@@ -27,11 +27,11 @@ public:
     // Implementation with sorted adjlists
     void findSuitor(node u);
 
+    void sanityCheck() const;
+    void checkMatching() const;
 #ifndef NDEBUG
     // Debugging methods
-    void checkMatching() const;
     void checkSortedEdges() const;
-    void sanityCheck() const;
 #endif
 
     SuitorMatcher(const Graph &G);

@@ -461,8 +461,9 @@ void Graph::processBatchAdditions(const std::vector<node> &affectedNodes,
     std::vector<edgeweight> weightsCopy(maxDeg);
     std::vector<index> indices(maxDeg);
 
+    index idx = 0;
     for (const node u : affectedNodes) {
-        const count addedEdges = additionsPerNode[u];
+        const count addedEdges = additionsPerNode[idx++];
 
         const count degU = degree(u);
         if (degU == 1) {
