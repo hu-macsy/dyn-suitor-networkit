@@ -46,7 +46,8 @@ void DynamicSuitorMatcher::addBatch(const std::vector<WeightedEdge> &edges) {
             if (suitor[u] == none)
                 return;
             if (u != suitor[suitor[u]])
-                INFO("Error in node ", u, ": ", suitor[u], " ", suitor[suitor[u]]);
+                ERROR("Mismatching suitors for node ", u, ": ", suitor[u], " -- ",
+                      suitor[suitor[u]]);
             assert(u == suitor[suitor[u]]);
         });
 #endif
@@ -60,7 +61,6 @@ void DynamicSuitorMatcher::removeBatch(const std::vector<Edge> &edges) {
 
     for (const auto &edge : edges) {
         if (suitor[edge.u] == edge.v) {
-            INFO("Handling edge ", edge.u, " ", edge.v);
             affectedNodes.clear();
             std::fill(affected.begin(), affected.end(), false);
 
