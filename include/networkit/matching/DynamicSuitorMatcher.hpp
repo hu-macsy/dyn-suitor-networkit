@@ -37,11 +37,8 @@ public:
     void removeBatch(const std::vector<Edge> &edges);
     void addEdge(const WeightedEdge &edge);
     bool removeEdge(node u, node v);
-    void doUpdate();
 
-    void findSuitorAfterEdgeInsertion(node current);
-    void findSuitorAfterEdgeRemoval(node current);
-    void findSuitorAfterBatchRemoval(node current);
+    void findSuitorAfterEdgeUpdate(node current);
     bool print = false;
 
     index findNeighborIndex(index start, index end, node u, node target, edgeweight ew) const {

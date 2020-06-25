@@ -26,7 +26,7 @@ void DynamicSuitorMatcher::addEdge(const WeightedEdge &edge) {
         while (!affectedNodes.empty()) {
             const node top = affectedNodes.back();
             affectedNodes.pop_back();
-            findSuitorAfterEdgeInsertion(top);
+            findSuitorAfterEdgeUpdate(top);
         }
     }
 }
@@ -50,7 +50,7 @@ void DynamicSuitorMatcher::addBatch(const std::vector<WeightedEdge> &edges) {
         do {
             const node top = affectedNodes.back();
             affectedNodes.pop_back();
-            findSuitorAfterEdgeInsertion(top);
+            findSuitorAfterEdgeUpdate(top);
         } while (!affectedNodes.empty());
 
 #ifndef NDEBUG
@@ -79,7 +79,7 @@ bool DynamicSuitorMatcher::removeEdge(node u, node v) {
         do {
             const node top = affectedNodes.back();
             affectedNodes.pop_back();
-            findSuitorAfterEdgeRemoval(top);
+            findSuitorAfterEdgeUpdate(top);
         } while (!affectedNodes.empty());
 
         return true;
@@ -107,7 +107,7 @@ void DynamicSuitorMatcher::removeBatch(const std::vector<Edge> &edges) {
             do {
                 const node top = affectedNodes.back();
                 affectedNodes.pop_back();
-                findSuitorAfterEdgeRemoval(top);
+                findSuitorAfterEdgeUpdate(top);
             } while (!affectedNodes.empty());
 
 #ifndef NDEBUG
@@ -134,7 +134,7 @@ void DynamicSuitorMatcher::removeBatch(const std::vector<Edge> &edges) {
     });
 }
 
-void DynamicSuitorMatcher::findSuitorAfterEdgeInsertion(node current) {
+void DynamicSuitorMatcher::findSuitorAfterEdgeUpdate(node current) {
     bool done = false;
     std::fill(inPath.begin(), inPath.end(), false);
 
@@ -216,6 +216,7 @@ void DynamicSuitorMatcher::findSuitorAfterEdgeInsertion(node current) {
     } while (!done);
 }
 
+#if 0
 void DynamicSuitorMatcher::findSuitorAfterEdgeRemoval(node current) {
     bool done = false;
     std::fill(inPath.begin(), inPath.end(), false);
@@ -224,11 +225,6 @@ void DynamicSuitorMatcher::findSuitorAfterEdgeRemoval(node current) {
         node partner = suitor[current];
         edgeweight heaviest = ws[current];
         const count degCurrent = G->degree(current);
-        if (print) {
-            INFO("CURRENT = ", current, " partner = ", partner, " iterators points to ", G->outEdges[current][neighborIterators[current]]);
-           INFO(neighborIterators[current], " -- ",degCurrent, " -- ", G->outEdges[current].size());
-           INFO(G->outEdges[current]);
-        }
         bool foundNewPartner = false;
         inPath[current] = true;
 
@@ -349,11 +345,6 @@ void DynamicSuitorMatcher::findSuitorAfterBatchRemoval(node current) {
         }
     } while (!done);
 }
-
-void DynamicSuitorMatcher::doUpdate() {
-#ifndef NDEBUG
-    checkSortedEdges();
 #endif
-}
 
 } /* namespace NetworKit */
