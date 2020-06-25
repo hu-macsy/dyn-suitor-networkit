@@ -222,7 +222,7 @@ TEST_F(MatcherGTest, testDynSuitorBatchInsUnweighted) {
         G.sortOutEdgesByWeight();
         DynamicSuitorMatcher dm(G);
         dm.run();
-        std::vector<node> additions;
+        std::vector<count> additions;
         for (node u : affectedNodes)
             additions.push_back(additionsPerNode[u]);
 
@@ -271,7 +271,7 @@ TEST_F(MatcherGTest, testDynSuitorBatchInsWeighted) {
         DynamicSuitorMatcher dm(G);
         dm.run();
 
-        std::vector<node> additions;
+        std::vector<count> additions;
         for (node u : affectedNodes)
             additions.push_back(additionsPerNode[u]);
 
