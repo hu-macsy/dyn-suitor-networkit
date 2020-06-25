@@ -1147,7 +1147,8 @@ public:
     }
 
     void updateAdjlistAfterEdgeAddition(node u, node v, std::vector<index> &neighborIterators);
-    void processEdgeRemoval(node u, node v, edgeweight ew, std::vector<index> &neighborIterators);
+    void updateAdjlistAfterEdgeRemoval(node u, node v, edgeweight ew,
+                                       std::vector<index> &neighborIterators);
 
     index binSearch(index start, index end, node target, edgeweight ew,
                     const std::vector<node> &adjList, const std::vector<edgeweight> &weights) {
@@ -1170,9 +1171,9 @@ public:
         return start;
     }
 
-    void processBatchAdditions(const std::vector<count> &additionsPerNode,
-                               const std::vector<bool> &affected,
-                               std::vector<index> &iterators);
+    void processBatchAdditions(const std::vector<node> &affectedNodes,
+                               const std::vector<count> &additionsPerNode,
+                               const std::vector<bool> &affected, std::vector<index> &iterators);
 
     void processBatchRemovals(const std::vector<index> &heaviestRemovals, count updates,
                               std::vector<index> &iterators);

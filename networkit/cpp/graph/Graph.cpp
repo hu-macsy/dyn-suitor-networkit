@@ -420,8 +420,8 @@ void Graph::updateAdjlistAfterEdgeAddition(node u, node v, std::vector<index> &n
     updateAdjlist(v);
 }
 
-void Graph::processEdgeRemoval(node u, node v, edgeweight ew,
-                               std::vector<index> &neighborIterators) {
+void Graph::updateAdjlistAfterEdgeRemoval(node u, node v, edgeweight ew,
+                                          std::vector<index> &neighborIterators) {
     assert(hasEdge(u, v));
 
     const auto updateAdjlist = [&](node x, node y, edgeweight ew) -> void {
@@ -437,10 +437,10 @@ void Graph::processEdgeRemoval(node u, node v, edgeweight ew,
         adjList.pop_back();
         weights.pop_back();
 
-//        if (neighborIterators[x] == idx)
-//            neighborIterators[x] = 0;
-//        else if (neighborIterators[x] > idx)
-//            --neighborIterators[x];
+        //        if (neighborIterators[x] == idx)
+        //            neighborIterators[x] = 0;
+        //        else if (neighborIterators[x] > idx)
+        //            --neighborIterators[x];
     };
 
     updateAdjlist(u, v, ew);
@@ -448,35 +448,30 @@ void Graph::processEdgeRemoval(node u, node v, edgeweight ew,
     --m;
 }
 
-void Graph::processBatchAdditions(const std::vector<count> &additionsPerNode,
+void Graph::processBatchAdditions(const std::vector<node> &affectedNodes,
+                                  const std::vector<count> &additionsPerNode,
                                   const std::vector<bool> &affected,
                                   std::vector<index> &iterators) {
+
     const count maxDeg =
-        *std::max_element(nodeRange().begin(), nodeRange().end(),
+        *std::max_element(affected.begin(), affected.end(),
                           [&](const auto u, const auto v) { return degree(u) < degree(v); });
 
-    std::vector<std::vector<node>> adjlistCopies(omp_get_max_threads(), std::vector<node>(maxDeg));
-    std::vector<std::vector<edgeweight>> weightsCopies(omp_get_max_threads(),
-                                                       std::vector<edgeweight>(maxDeg));
-    std::vector<std::vector<index>> indicesGlobal(omp_get_max_threads(),
-                                                  std::vector<index>(maxDeg));
+    std::vector<node> adjListCopy(maxDeg);
+    std::vector<edgeweight> weightsCopy(maxDeg);
+    std::vector<index> indices(maxDeg);
 
-    balancedParallelForNodes([&](const auto u) {
+    for (const node u : affectedNodes) {
         const count addedEdges = additionsPerNode[u];
-
-        if (addedEdges == 0)
-            return;
 
         const count degU = degree(u);
         if (degU == 1) {
             iterators[u] = static_cast<index>(!affected[u]);
-            return;
+            continue;
         }
 
         auto &adjList = outEdges[u];
         auto &weights = outEdgeWeights[u];
-        auto &adjListCopy = adjlistCopies[omp_get_thread_num()];
-        auto &weightsCopy = weightsCopies[omp_get_thread_num()];
         adjListCopy.resize(adjList.size());
         weightsCopy.resize(adjList.size());
 
@@ -487,8 +482,6 @@ void Graph::processBatchAdditions(const std::vector<count> &additionsPerNode,
 
         if (addedEdges > 1) {
             // Sort newly inserted edges
-            auto &indices = indicesGlobal[omp_get_thread_num()];
-
             indices.resize(addedEdges);
             for (index i = 0; i < addedEdges; ++i)
                 indices[i] = i + degU - addedEdges;
@@ -516,7 +509,7 @@ void Graph::processBatchAdditions(const std::vector<count> &additionsPerNode,
         const auto [heaviestAddedWeight, heaviestAddedNode] =
             std::make_pair(weightsCopy[degU - addedEdges], adjListCopy[degU - addedEdges]);
 
-        auto compare = [&](const auto x, const auto y) -> bool {
+        const auto compare = [&](const auto x, const auto y) -> bool {
             const bool sameWeight = weightsCopy[x] == weightsCopy[y];
             return (sameWeight && adjListCopy[x] < adjListCopy[y])
                    || (!sameWeight && weightsCopy[x] > weightsCopy[y]);
@@ -551,24 +544,7 @@ void Graph::processBatchAdditions(const std::vector<count> &additionsPerNode,
             iterators[u] = degU;
         else
             iterators[u] = binSearch(0, degU - 1, curNode, curWeight, adjList, weights);
-        // if (affected[u]) {
-        //    if (heaviestAddedWeight > curWeight
-        //        || (heaviestAddedWeight == curWeight && heaviestAddedNode < curNode)) {
-        //        const index end = curNode == none ? degU - 1 : iterators[u];
-        //        iterators[u] = binSearch(0, end, heaviestAddedNode, heaviestAddedWeight, adjList,
-        //        weights);
-
-        //        assert(adjList[iterators[u]] == heaviestAddedNode);
-        //        assert(weights[iterators[u]] == heaviestAddedWeight);
-        //    } else {
-        //        assert(weights[iterators[u]] > heaviestAddedWeight
-        //               || (weights[iterators[u]] == heaviestAddedWeight
-        //                   && adjList[iterators[u]] < heaviestAddedNode));
-        //    }
-        //} else if (curNode == none) {
-        //    iterators[u] = degU;
-        //}
-    });
+    }
 }
 
 void Graph::processBatchRemovals(const std::vector<index> &heaviestRemovals, count totalRemovals,

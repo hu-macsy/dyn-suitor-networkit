@@ -152,7 +152,7 @@ TEST_F(MatcherGTest, testDynSuitorSingleRemUnweighted) {
             DynamicSuitorMatcher dyn(G);
             dyn.run();
             const auto [u, v] = GraphTools::randomEdge(G, true);
-            G.processEdgeRemoval(u, v, G.weight(u, v), dyn.neighborIterators);
+            G.updateAdjlistAfterEdgeRemoval(u, v, G.weight(u, v), dyn.neighborIterators);
             bool didUpdate = dyn.removeEdge(u, v);
             dyn.buildMatchig();
             dyn.sanityCheck();
@@ -179,7 +179,7 @@ TEST_F(MatcherGTest, testDynSuitorSingleRemWeighted) {
             DynamicSuitorMatcher dyn(G);
             dyn.run();
             const auto [u, v] = GraphTools::randomEdge(G, true);
-            G.processEdgeRemoval(u, v, G.weight(u, v), dyn.neighborIterators);
+            G.updateAdjlistAfterEdgeRemoval(u, v, G.weight(u, v), dyn.neighborIterators);
             INFO("Handling edge ", u, ", ", v);
             bool didUpdate = dyn.removeEdge(u, v);
             dyn.buildMatchig();
@@ -202,13 +202,21 @@ TEST_F(MatcherGTest, testDynSuitorBatchInsUnweighted) {
 
         std::vector<WeightedEdge> wEdges;
         std::vector<count> additionsPerNode(G.upperNodeIdBound());
+        std::vector<node> affectedNodes;
+
+        const auto updateNode = [&](node u) {
+            if (additionsPerNode[u] == 0)
+                affectedNodes.push_back(u);
+            ++additionsPerNode[u];
+        };
+
         for (int i = 0; i < 1000; ++i) {
-            const auto [u, v] = GraphTools::randomEdge(G);
+            const auto [u, v] = GraphTools::randomEdge(G, true);
             assert(G.hasEdge(u, v));
             wEdges.emplace_back(u, v, 1);
             G.removeEdge(u, v);
-            ++additionsPerNode[u];
-            ++additionsPerNode[v];
+            updateNode(u);
+            updateNode(v);
         }
 
         G.sortOutEdgesByWeight();
@@ -217,7 +225,7 @@ TEST_F(MatcherGTest, testDynSuitorBatchInsUnweighted) {
 
         for (auto &edge : wEdges)
             G.addEdge(edge.u, edge.v, edge.weight);
-        G.processBatchAdditions(additionsPerNode, dm.affected, dm.neighborIterators);
+        G.processBatchAdditions(affectedNodes, additionsPerNode, dm.affected, dm.neighborIterators);
         dm.addBatch(wEdges);
         dm.buildMatchig();
         dm.sanityCheck();
@@ -239,13 +247,21 @@ TEST_F(MatcherGTest, testDynSuitorBatchInsWeighted) {
 
         std::vector<WeightedEdge> wEdges;
         std::vector<count> additionsPerNode(G.upperNodeIdBound());
+        std::vector<node> affectedNodes;
+
+        const auto updateNode = [&](node u) {
+            if (additionsPerNode[u] == 0)
+                affectedNodes.push_back(u);
+            ++additionsPerNode[u];
+        };
+
         for (int i = 0; i < 1000; ++i) {
             const auto [u, v] = GraphTools::randomEdge(G);
             assert(G.hasEdge(u, v));
             wEdges.emplace_back(u, v, G.weight(u, v));
             G.removeEdge(u, v);
-            ++additionsPerNode[u];
-            ++additionsPerNode[v];
+            updateNode(u);
+            updateNode(v);
         }
 
         G.sortOutEdgesByWeight();
@@ -254,7 +270,7 @@ TEST_F(MatcherGTest, testDynSuitorBatchInsWeighted) {
 
         for (auto &edge : wEdges)
             G.addEdge(edge.u, edge.v, edge.weight);
-        G.processBatchAdditions(additionsPerNode, dm.affected, dm.neighborIterators);
+        G.processBatchAdditions(affectedNodes, additionsPerNode, dm.affected, dm.neighborIterators);
         dm.addBatch(wEdges);
         dm.buildMatchig();
         dm.sanityCheck();
