@@ -1171,7 +1171,7 @@ public:
         return start;
     }
 
-    void processBatchAdditions(const std::vector<node> &affectedNodes,
+    void processBatchInsertions(const std::vector<node> &affectedNodes,
                                const std::vector<count> &additionsPerNode,
                                std::vector<index> &iterators);
 

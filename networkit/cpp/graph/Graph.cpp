@@ -448,7 +448,7 @@ void Graph::updateAdjlistAfterEdgeRemoval(node u, node v, edgeweight ew,
     --m;
 }
 
-void Graph::processBatchAdditions(const std::vector<node> &affectedNodes,
+void Graph::processBatchInsertions(const std::vector<node> &affectedNodes,
                                   const std::vector<count> &additionsPerNode,
                                   std::vector<index> &iterators) {
 

@@ -228,7 +228,7 @@ TEST_F(MatcherGTest, testDynSuitorBatchInsUnweighted) {
 
         for (auto &edge : wEdges)
             G.addEdge(edge.u, edge.v, edge.weight);
-        G.processBatchAdditions(affectedNodes, additions, dm.neighborIterators);
+        G.processBatchInsertions(affectedNodes, additions, dm.neighborIterators);
         dm.addBatch(wEdges);
         dm.buildMatchig();
         dm.sanityCheck();
@@ -277,7 +277,7 @@ TEST_F(MatcherGTest, testDynSuitorBatchInsWeighted) {
 
         for (auto &edge : wEdges)
             G.addEdge(edge.u, edge.v, edge.weight);
-        G.processBatchAdditions(affectedNodes, additions, dm.neighborIterators);
+        G.processBatchInsertions(affectedNodes, additions, dm.neighborIterators);
         dm.addBatch(wEdges);
         dm.buildMatchig();
         dm.sanityCheck();
