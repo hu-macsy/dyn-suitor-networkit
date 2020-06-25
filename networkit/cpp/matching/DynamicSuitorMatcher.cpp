@@ -28,6 +28,7 @@ void DynamicSuitorMatcher::addEdge(const WeightedEdge &edge) {
             affectedNodes.pop_back();
             findSuitorAfterEdgeUpdate(top);
         } while (!affectedNodes.empty());
+        ++handledEdges;
     }
 }
 
@@ -66,7 +67,7 @@ void DynamicSuitorMatcher::addBatch(const std::vector<WeightedEdge> &edges) {
     }
 }
 
-bool DynamicSuitorMatcher::removeEdge(node u, node v) {
+void DynamicSuitorMatcher::removeEdge(node u, node v) {
 #ifndef NDEBUG
     checkSortedEdges();
 #endif
@@ -82,10 +83,8 @@ bool DynamicSuitorMatcher::removeEdge(node u, node v) {
             findSuitorAfterEdgeUpdate(top);
         } while (!affectedNodes.empty());
 
-        return true;
+        ++handledEdges;
     }
-
-    return false;
 }
 
 void DynamicSuitorMatcher::removeBatch(const std::vector<Edge> &edges) {

@@ -450,12 +450,11 @@ void Graph::updateAdjlistAfterEdgeRemoval(node u, node v, edgeweight ew,
 
 void Graph::processBatchAdditions(const std::vector<node> &affectedNodes,
                                   const std::vector<count> &additionsPerNode,
-                                  const std::vector<bool> &affected,
                                   std::vector<index> &iterators) {
 
     const count maxDeg =
-        *std::max_element(affected.begin(), affected.end(),
-                          [&](const auto u, const auto v) { return degree(u) < degree(v); });
+        *std::max_element(affectedNodes.begin(), affectedNodes.end(),
+                          [&](node u, node v) { return degree(u) < degree(v); });
 
     std::vector<node> adjListCopy(maxDeg);
     std::vector<edgeweight> weightsCopy(maxDeg);
@@ -467,7 +466,7 @@ void Graph::processBatchAdditions(const std::vector<node> &affectedNodes,
 
         const count degU = degree(u);
         if (degU == 1) {
-            iterators[u] = static_cast<index>(!affected[u]);
+            iterators[u] = 1;
             continue;
         }
 

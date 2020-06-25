@@ -37,7 +37,7 @@ public:
     void addBatch(const std::vector<WeightedEdge> &edges);
     void removeBatch(const std::vector<Edge> &edges);
     void addEdge(const WeightedEdge &edge);
-    bool removeEdge(node u, node v);
+    void removeEdge(node u, node v);
 
     void findSuitorAfterEdgeUpdate(node current);
 
