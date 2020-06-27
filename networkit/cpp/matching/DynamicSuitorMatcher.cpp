@@ -22,12 +22,18 @@ void DynamicSuitorMatcher::addEdge(const WeightedEdge &edge) {
 #endif
 
     if (isBetterMatch(edge.u, edge.v, edge.weight) && isBetterMatch(edge.v, edge.u, edge.weight)) {
-        setAffected(edge.u);
-        do {
-            const node top = affectedNodes.back();
-            affectedNodes.pop_back();
-            findSuitorAfterEdgeUpdate(top);
-        } while (!affectedNodes.empty());
+        affected[edge.u] = true;
+        findSuitorAfterEdgeUpdate(edge.u);
+        updateNodesInStack();
+        affectedNodes.clear();
+        affected[edge.u] = false;
+
+        affected[edge.v] = true;
+        findSuitorAfterEdgeUpdate(edge.v);
+        updateNodesInStack();
+        suitor[edge.u] = edge.v;
+        suitor[edge.v] = edge.u;
+
         ++handledEdges;
     }
 }

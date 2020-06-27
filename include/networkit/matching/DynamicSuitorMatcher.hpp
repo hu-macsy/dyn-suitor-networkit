@@ -16,6 +16,21 @@ class DynamicSuitorMatcher final : public SuitorMatcher {
         affectedNodes.push_back(u);
     }
 
+    void updateNodesInStack() {
+        while (affectedNodes.size() > 1) {
+            const node top = affectedNodes.back();
+            const node suitorTop = suitor[top];
+            affectedNodes.pop_back();
+            if (suitor[top] != none) {
+                assert(suitor[suitorTop] > top);
+                suitor[suitorTop] = top;
+                ws[suitorTop] = ws[top];
+                affected[suitorTop] = false;
+            }
+            affected[top] = false;
+        }
+    }
+
     bool isBetterMatch(node u, node v, edgeweight ew) const noexcept {
         return suitor[u] == none || (ws[u] < ew || (ws[u] == ew && v < suitor[u]));
     }
