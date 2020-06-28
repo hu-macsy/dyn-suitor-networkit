@@ -26,7 +26,7 @@ void DynamicSuitorMatcher::addEdge(const WeightedEdge &edge) {
         findSuitorAfterEdgeUpdate(edge.u);
         updateNodesInStack();
         affectedNodes.clear();
-        affected[edge.u] = false;
+        std::fill(affected.begin(), affected.end(), false);
 
         affected[edge.v] = true;
         findSuitorAfterEdgeUpdate(edge.v);
@@ -34,7 +34,7 @@ void DynamicSuitorMatcher::addEdge(const WeightedEdge &edge) {
         suitor[edge.u] = edge.v;
         suitor[edge.v] = edge.u;
 
-        ++handledEdges;
+        handledEdges = 1;
     }
 }
 
