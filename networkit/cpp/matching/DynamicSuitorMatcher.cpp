@@ -48,25 +48,41 @@ void DynamicSuitorMatcher::addBatch(const std::vector<WeightedEdge> &edges) {
         if (!isBetterMatch(edge.u, edge.v, edge.weight)
             || !isBetterMatch(edge.v, edge.u, edge.weight))
             continue;
-        ++handledEdges;
 
-        std::fill(affected.begin(), affected.end(), false);
+        // We do not need to fill in the first iteration
+        if (handledEdges > 0) {
+            std::fill(affected.begin(), affected.end(), false);
+            affectedNodes.clear();
+        }
+
         neighborIterators[edge.u] =
             findNeighborIndex(0, neighborIterators[edge.u] - 1, edge.u, edge.v, edge.weight);
-        setAffected(edge.u);
-        do {
-            const node top = affectedNodes.back();
-            affectedNodes.pop_back();
-            findSuitorAfterEdgeUpdate(top);
-        } while (!affectedNodes.empty());
+
+        affected[edge.u] = true;
+        findSuitorAfterEdgeUpdate(edge.u);
+        updateNodesInStack();
+
+        affectedNodes.clear();
+        std::fill(affected.begin(), affected.end(), false);
+
+        affected[edge.v] = true;
+        findSuitorAfterEdgeUpdate(edge.v);
+        updateNodesInStack();
+
+        suitor[edge.u] = edge.v;
+        suitor[edge.v] = edge.u;
+
+        ++handledEdges;
 
 #ifndef NDEBUG
         G->forNodes([&](node u) {
             if (suitor[u] == none)
                 return;
-            if (u != suitor[suitor[u]])
+            if (u != suitor[suitor[u]]) {
+                INFO("Added edge ", edge.u, " ", edge.v);
                 INFO("Mismatching suitors for node ", u, ": ", suitor[u], " -- ",
                      suitor[suitor[u]]);
+            }
             assert(u == suitor[suitor[u]]);
         });
 #endif
