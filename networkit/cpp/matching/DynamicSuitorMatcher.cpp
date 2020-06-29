@@ -99,7 +99,7 @@ void DynamicSuitorMatcher::removeEdge(node u, node v) {
         ws[u] = ws[v] = 0;
         neighborIterators[u] = neighborIterators[v] = 0;
 
-        affected[u] = 1;
+        affected[u] = affected[v] = true;
         affectedNodes.push_back(u);
         findSuitorAfterEdgeUpdate(u);
         updateNodesInStack();
