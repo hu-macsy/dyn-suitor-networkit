@@ -6,8 +6,6 @@
 
 namespace NetworKit {
 
-// TODO: use stack also for single edge insertions, and get rid fo affectedNotInQueue
-// Remove all code aimed to enable multiple runs
 class DynamicSuitorMatcher final : public SuitorMatcher {
 
     void setAffected(node u) {
@@ -41,10 +39,9 @@ public:
     DynamicSuitorMatcher(const Graph &G) : SuitorMatcher(G) {
         affected.resize(G.upperNodeIdBound());
         affectedNodes.reserve(G.numberOfNodes());
-        affectedNotInQueue.reserve(G.numberOfNodes());
     }
 
-    std::vector<node> affectedNodes, affectedNotInQueue;
+    std::vector<node> affectedNodes;
     std::vector<bool> affected;
     count handledEdges = 0;
 
