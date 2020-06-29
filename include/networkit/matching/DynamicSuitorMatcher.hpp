@@ -40,13 +40,12 @@ class DynamicSuitorMatcher final : public SuitorMatcher {
 public:
     DynamicSuitorMatcher(const Graph &G) : SuitorMatcher(G) {
         affected.resize(G.upperNodeIdBound());
-        inPath.resize(G.upperNodeIdBound());
         affectedNodes.reserve(G.numberOfNodes());
         affectedNotInQueue.reserve(G.numberOfNodes());
     }
 
     std::vector<node> affectedNodes, affectedNotInQueue;
-    std::vector<bool> affected, inPath;
+    std::vector<bool> affected;
     count handledEdges = 0;
 
     void addBatch(const std::vector<WeightedEdge> &edges);

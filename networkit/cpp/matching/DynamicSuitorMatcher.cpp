@@ -93,17 +93,23 @@ void DynamicSuitorMatcher::removeEdge(node u, node v) {
 #ifndef NDEBUG
     checkSortedEdges();
 #endif
+    assert(!G->hasEdge(u, v));
     if (suitor[u] == v) {
-        setAffected(u);
-        setAffected(v);
         suitor[u] = suitor[v] = none;
         ws[u] = ws[v] = 0;
         neighborIterators[u] = neighborIterators[v] = 0;
-        do {
-            const node top = affectedNodes.back();
-            affectedNodes.pop_back();
-            findSuitorAfterEdgeUpdate(top);
-        } while (!affectedNodes.empty());
+
+        affected[u] = 1;
+        affectedNodes.push_back(u);
+        findSuitorAfterEdgeUpdate(u);
+        updateNodesInStack();
+        affectedNodes.clear();
+        std::fill(affected.begin(), affected.end(), false);
+
+        affected[v] = true;
+        affectedNodes.push_back(v);
+        findSuitorAfterEdgeUpdate(v);
+        updateNodesInStack();
 
         ++handledEdges;
     }
@@ -116,22 +122,31 @@ void DynamicSuitorMatcher::removeBatch(const std::vector<Edge> &edges) {
 
     handledEdges = 0;
     for (const auto &edge : edges) {
+        assert(!G->hasEdge(edge.u, edge.v));
         if (suitor[edge.u] == edge.v) {
-            ++handledEdges;
-            affectedNodes.clear();
-            std::fill(affected.begin(), affected.end(), false);
 
-            setAffected(edge.u);
-            setAffected(edge.v);
+            if (handledEdges > 0) {
+                affectedNodes.clear();
+                std::fill(affected.begin(), affected.end(), false);
+            }
+
             suitor[edge.u] = suitor[edge.v] = none;
             ws[edge.u] = ws[edge.v] = 0;
             neighborIterators[edge.u] = neighborIterators[edge.v] = 0;
-            do {
-                const node top = affectedNodes.back();
-                affectedNodes.pop_back();
-                findSuitorAfterEdgeUpdate(top);
-            } while (!affectedNodes.empty());
 
+            affected[edge.u] = affected[edge.v] = true;
+            affectedNodes.push_back(edge.u);
+            findSuitorAfterEdgeUpdate(edge.u);
+            updateNodesInStack();
+            affectedNodes.clear();
+            std::fill(affected.begin(), affected.end(), false);
+
+            affected[edge.v] = true;
+            affectedNodes.push_back(edge.v);
+            findSuitorAfterEdgeUpdate(edge.v);
+            updateNodesInStack();
+
+            ++handledEdges;
 #ifndef NDEBUG
             G->forNodes([&](node u) {
                 if (suitor[u] == none)
@@ -147,19 +162,17 @@ void DynamicSuitorMatcher::removeBatch(const std::vector<Edge> &edges) {
 
 void DynamicSuitorMatcher::findSuitorAfterEdgeUpdate(node current) {
     bool done = false;
-    std::fill(inPath.begin(), inPath.end(), false);
 
     do {
         node partner = suitor[current];
         edgeweight heaviest = ws[current];
-        inPath[current] = true;
         const count degCurrent = G->degree(current);
 
         bool foundNewPartner = false;
         for (index &iter = neighborIterators[current]; iter < degCurrent; ++iter) {
             const node v = G->outEdges[current][iter];
             const edgeweight weight = G->outEdgeWeights[current][iter];
-            if (weight >= heaviest && !inPath[v]
+            if (weight >= heaviest && !affected[v]
                 && (weight > ws[v] || (weight == ws[v] && current < suitor[v]))) {
                 partner = v;
                 heaviest = weight;
@@ -186,12 +199,9 @@ void DynamicSuitorMatcher::findSuitorAfterEdgeUpdate(node current) {
                     neighborIterators[partner] = findNeighborIndex(
                         0, neighborIterators[partner] - 1, partner, current, heaviest);
                 setAffected(partner);
-                inPath[partner] = true;
             } else {
                 affected[current] = false;
                 affected[partner] = false;
-                inPath[current] = false;
-                inPath[partner] = false;
             }
 
             // if the current vertex already has a suitor
@@ -202,10 +212,8 @@ void DynamicSuitorMatcher::findSuitorAfterEdgeUpdate(node current) {
                 current = y;
                 done = false;
             }
-        } else {
+        } else
             affected[current] = false;
-            inPath[current] = false;
-        }
     } while (!done);
 }
 
