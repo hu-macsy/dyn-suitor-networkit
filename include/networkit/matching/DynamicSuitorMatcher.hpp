@@ -8,12 +8,6 @@ namespace NetworKit {
 
 class DynamicSuitorMatcher final : public SuitorMatcher {
 
-    void setAffected(node u) {
-        assert(!affected[u]);
-        affected[u] = true;
-        affectedNodes.push_back(u);
-    }
-
     void updateNodesInStack() {
         while (affectedNodes.size() > 1) {
             const node top = affectedNodes.back();
@@ -34,6 +28,8 @@ class DynamicSuitorMatcher final : public SuitorMatcher {
     }
 
     bool partnerIteratorNeedsUpdate(node current, node partner, edgeweight heaviest) const noexcept;
+
+    void processEdgeInsertion(const WeightedEdge &edge);
 
 public:
     DynamicSuitorMatcher(const Graph &G) : SuitorMatcher(G) {

@@ -16,26 +16,30 @@ bool DynamicSuitorMatcher::partnerIteratorNeedsUpdate(node current, node partner
     return false;
 };
 
+void DynamicSuitorMatcher::processEdgeInsertion(const WeightedEdge &edge) {
+    affected[edge.u] = true;
+    findSuitorAfterEdgeUpdate(edge.u);
+    updateNodesInStack();
+    affectedNodes.clear();
+    affected[edge.u] = false;
+    affected[edge.v] = true;
+    assert(std::count_if(affected.begin(), affected.end(), [](bool aff) { return aff; }) == 1);
+
+    findSuitorAfterEdgeUpdate(edge.v);
+    updateNodesInStack();
+    suitor[edge.u] = edge.v;
+    suitor[edge.v] = edge.u;
+
+    ++handledEdges;
+}
+
 void DynamicSuitorMatcher::addEdge(const WeightedEdge &edge) {
 #ifndef NDEBUG
     checkSortedEdges();
 #endif
 
-    if (isBetterMatch(edge.u, edge.v, edge.weight) && isBetterMatch(edge.v, edge.u, edge.weight)) {
-        affected[edge.u] = true;
-        findSuitorAfterEdgeUpdate(edge.u);
-        updateNodesInStack();
-        affectedNodes.clear();
-        std::fill(affected.begin(), affected.end(), false);
-
-        affected[edge.v] = true;
-        findSuitorAfterEdgeUpdate(edge.v);
-        updateNodesInStack();
-        suitor[edge.u] = edge.v;
-        suitor[edge.v] = edge.u;
-
-        handledEdges = 1;
-    }
+    if (isBetterMatch(edge.u, edge.v, edge.weight) && isBetterMatch(edge.v, edge.u, edge.weight))
+        processEdgeInsertion(edge);
 }
 
 void DynamicSuitorMatcher::addBatch(const std::vector<WeightedEdge> &edges) {
@@ -49,30 +53,13 @@ void DynamicSuitorMatcher::addBatch(const std::vector<WeightedEdge> &edges) {
             || !isBetterMatch(edge.v, edge.u, edge.weight))
             continue;
 
-        // We do not need to fill in the first iteration
-        if (handledEdges > 0) {
-            std::fill(affected.begin(), affected.end(), false);
-            affectedNodes.clear();
-        }
-
-        neighborIterators[edge.u] =
-            findNeighborIndex(0, neighborIterators[edge.u] - 1, edge.u, edge.v, edge.weight);
-
-        affected[edge.u] = true;
-        findSuitorAfterEdgeUpdate(edge.u);
-        updateNodesInStack();
-
         affectedNodes.clear();
-        std::fill(affected.begin(), affected.end(), false);
+        assert(std::count_if(affected.begin(), affected.end(), [](bool aff) { return aff; }) == 0);
 
-        affected[edge.v] = true;
-        findSuitorAfterEdgeUpdate(edge.v);
-        updateNodesInStack();
-
-        suitor[edge.u] = edge.v;
-        suitor[edge.v] = edge.u;
-
-        ++handledEdges;
+        neighborIterators[edge.u] = findNeighborIndex(0, neighborIterators[edge.u] - 1, edge.u, edge.v, edge.weight);
+        processEdgeInsertion(edge);
+        affected[edge.u] = affected[edge.v] = false;
+        assert(std::count_if(affected.begin(), affected.end(), [](bool aff) { return aff; }) == 0);
 
 #ifndef NDEBUG
         G->forNodes([&](node u) {
@@ -198,7 +185,8 @@ void DynamicSuitorMatcher::findSuitorAfterEdgeUpdate(node current) {
                 if (partnerIteratorNeedsUpdate(current, partner, heaviest))
                     neighborIterators[partner] = findNeighborIndex(
                         0, neighborIterators[partner] - 1, partner, current, heaviest);
-                setAffected(partner);
+                affected[partner] = true;
+                affectedNodes.push_back(partner);
             } else {
                 affected[current] = false;
                 affected[partner] = false;
