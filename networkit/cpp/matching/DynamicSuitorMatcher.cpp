@@ -117,7 +117,8 @@ void DynamicSuitorMatcher::removeBatch(const std::vector<Edge> &edges) {
         if (suitor[edge.u] == edge.v) {
 
             affectedNodes.clear();
-            assert(std::count_if(affected.begin(), affected.end(), [](bool aff) { return aff; }) == 0);
+            assert(std::count_if(affected.begin(), affected.end(), [](bool aff) { return aff; })
+                   == 0);
 
             processEdgeRemoval(edge.u, edge.v);
 #ifndef NDEBUG
@@ -167,16 +168,11 @@ void DynamicSuitorMatcher::findSuitorAfterEdgeUpdate(node current) {
             suitor[partner] = current;
             ws[partner] = heaviest;
 
-            if (!affected[partner]) {
-                if (partnerIteratorNeedsUpdate(current, partner, heaviest))
-                    neighborIterators[partner] = findNeighborIndex(
-                        0, neighborIterators[partner] - 1, partner, current, heaviest);
-                affected[partner] = true;
-                affectedNodes.push_back(partner);
-            } else {
-                affected[current] = false;
-                affected[partner] = false;
-            }
+            if (partnerIteratorNeedsUpdate(current, partner, heaviest))
+                neighborIterators[partner] = findNeighborIndex(0, neighborIterators[partner] - 1,
+                                                               partner, current, heaviest);
+            affected[partner] = true;
+            affectedNodes.push_back(partner);
 
             // if the current vertex already has a suitor
             if (y != none) {
