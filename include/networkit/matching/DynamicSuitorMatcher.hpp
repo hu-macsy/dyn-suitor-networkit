@@ -30,6 +30,7 @@ class DynamicSuitorMatcher final : public SuitorMatcher {
     bool partnerIteratorNeedsUpdate(node current, node partner, edgeweight heaviest) const noexcept;
 
     void processEdgeInsertion(const WeightedEdge &edge);
+    void processEdgeRemoval(node u, node v);
 
 public:
     DynamicSuitorMatcher(const Graph &G) : SuitorMatcher(G) {

@@ -33,6 +33,27 @@ void DynamicSuitorMatcher::processEdgeInsertion(const WeightedEdge &edge) {
     ++handledEdges;
 }
 
+void DynamicSuitorMatcher::processEdgeRemoval(node u, node v) {
+    suitor[u] = suitor[v] = none;
+    ws[u] = ws[v] = 0;
+    neighborIterators[u] = neighborIterators[v] = 0;
+    affected[u] = affected[v] = true;
+
+    affectedNodes.push_back(u);
+    findSuitorAfterEdgeUpdate(u);
+
+    updateNodesInStack();
+    affectedNodes.clear();
+    assert(affected[v]);
+    assert(std::count_if(affected.begin(), affected.end(), [](bool aff) { return aff; }) == 1);
+
+    affectedNodes.push_back(v);
+    findSuitorAfterEdgeUpdate(v);
+    updateNodesInStack();
+
+    ++handledEdges;
+}
+
 void DynamicSuitorMatcher::addEdge(const WeightedEdge &edge) {
 #ifndef NDEBUG
     checkSortedEdges();
@@ -56,7 +77,8 @@ void DynamicSuitorMatcher::addBatch(const std::vector<WeightedEdge> &edges) {
         affectedNodes.clear();
         assert(std::count_if(affected.begin(), affected.end(), [](bool aff) { return aff; }) == 0);
 
-        neighborIterators[edge.u] = findNeighborIndex(0, neighborIterators[edge.u] - 1, edge.u, edge.v, edge.weight);
+        neighborIterators[edge.u] =
+            findNeighborIndex(0, neighborIterators[edge.u] - 1, edge.u, edge.v, edge.weight);
         processEdgeInsertion(edge);
         affected[edge.u] = affected[edge.v] = false;
         assert(std::count_if(affected.begin(), affected.end(), [](bool aff) { return aff; }) == 0);
@@ -81,25 +103,8 @@ void DynamicSuitorMatcher::removeEdge(node u, node v) {
     checkSortedEdges();
 #endif
     assert(!G->hasEdge(u, v));
-    if (suitor[u] == v) {
-        suitor[u] = suitor[v] = none;
-        ws[u] = ws[v] = 0;
-        neighborIterators[u] = neighborIterators[v] = 0;
-
-        affected[u] = affected[v] = true;
-        affectedNodes.push_back(u);
-        findSuitorAfterEdgeUpdate(u);
-        updateNodesInStack();
-        affectedNodes.clear();
-        std::fill(affected.begin(), affected.end(), false);
-
-        affected[v] = true;
-        affectedNodes.push_back(v);
-        findSuitorAfterEdgeUpdate(v);
-        updateNodesInStack();
-
-        ++handledEdges;
-    }
+    if (suitor[u] == v)
+        processEdgeRemoval(u, v);
 }
 
 void DynamicSuitorMatcher::removeBatch(const std::vector<Edge> &edges) {
@@ -107,33 +112,14 @@ void DynamicSuitorMatcher::removeBatch(const std::vector<Edge> &edges) {
     checkSortedEdges();
 #endif
 
-    handledEdges = 0;
     for (const auto &edge : edges) {
         assert(!G->hasEdge(edge.u, edge.v));
         if (suitor[edge.u] == edge.v) {
 
-            if (handledEdges > 0) {
-                affectedNodes.clear();
-                std::fill(affected.begin(), affected.end(), false);
-            }
-
-            suitor[edge.u] = suitor[edge.v] = none;
-            ws[edge.u] = ws[edge.v] = 0;
-            neighborIterators[edge.u] = neighborIterators[edge.v] = 0;
-
-            affected[edge.u] = affected[edge.v] = true;
-            affectedNodes.push_back(edge.u);
-            findSuitorAfterEdgeUpdate(edge.u);
-            updateNodesInStack();
             affectedNodes.clear();
-            std::fill(affected.begin(), affected.end(), false);
+            assert(std::count_if(affected.begin(), affected.end(), [](bool aff) { return aff; }) == 0);
 
-            affected[edge.v] = true;
-            affectedNodes.push_back(edge.v);
-            findSuitorAfterEdgeUpdate(edge.v);
-            updateNodesInStack();
-
-            ++handledEdges;
+            processEdgeRemoval(edge.u, edge.v);
 #ifndef NDEBUG
             G->forNodes([&](node u) {
                 if (suitor[u] == none)
