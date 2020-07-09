@@ -107,7 +107,7 @@ void DynamicSuitorMatcher::removeEdge(node u, node v) {
         processEdgeRemoval(u, v);
 }
 
-void DynamicSuitorMatcher::removeBatch(const std::vector<Edge> &edges) {
+void DynamicSuitorMatcher::removeBatch(const std::vector<WeightedEdge> &edges) {
 #ifndef NDEBUG
     checkSortedEdges();
 #endif

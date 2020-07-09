@@ -301,7 +301,7 @@ TEST_F(MatcherGTest, testDynSuitorBatchRemUnweighted) {
         dm.run();
 
         const count nRemovals = 2000;
-        std::vector<Edge> edges;
+        std::vector<WeightedEdge> edges;
         std::unordered_set<Edge> removals;
         std::vector<index> heaviestRemovals(G.upperNodeIdBound(), none);
         std::vector<node> affectedNodes;
@@ -313,7 +313,7 @@ TEST_F(MatcherGTest, testDynSuitorBatchRemUnweighted) {
                     std::swap(u, v);
             } while (u == none || v == none || removals.find(Edge(u, v)) != removals.end());
 
-            edges.emplace_back(u, v);
+            edges.emplace_back(u, v, 1);
 
             auto updateHR = [&](node x, node y) {
                 index idx = 0;
@@ -363,7 +363,7 @@ TEST_F(MatcherGTest, testDynSuitorBatchRemWeighted) {
         dm.run();
 
         const count nRemovals = 2000;
-        std::vector<Edge> edges;
+        std::vector<WeightedEdge> edges;
         std::unordered_set<Edge> removals;
         std::vector<index> heaviestRemovals(G.upperNodeIdBound(), none);
         std::vector<node> affectedNodes;
@@ -375,7 +375,7 @@ TEST_F(MatcherGTest, testDynSuitorBatchRemWeighted) {
                     std::swap(u, v);
             } while (u == none || v == none || removals.find(Edge(u, v)) != removals.end());
 
-            edges.emplace_back(u, v);
+            edges.emplace_back(u, v, 1);
 
             auto updateHR = [&](node x, node y) {
                 index idx = 0;

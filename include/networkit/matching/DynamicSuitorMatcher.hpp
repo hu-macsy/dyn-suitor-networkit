@@ -43,7 +43,7 @@ public:
     count handledEdges = 0;
 
     void addBatch(const std::vector<WeightedEdge> &edges);
-    void removeBatch(const std::vector<Edge> &edges);
+    void removeBatch(const std::vector<WeightedEdge> &edges);
     void addEdge(const WeightedEdge &edge);
     void removeEdge(node u, node v);
 
