@@ -47,7 +47,7 @@ public:
      */
     void run() override = 0;
 
-    Matching getMatching() const;
+    const Matching &getMatching() const;
 };
 
 } /* namespace NetworKit */

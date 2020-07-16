@@ -15,7 +15,7 @@ Matcher::Matcher(const Graph& G, const std::vector<double>& edgeScores): G(&G), 
     if (!G.hasEdgeIds()) throw std::invalid_argument("index edges of input graph first");
 }
 
-Matching Matcher::getMatching() const {
+const Matching &Matcher::getMatching() const {
     return M;
 }
 
