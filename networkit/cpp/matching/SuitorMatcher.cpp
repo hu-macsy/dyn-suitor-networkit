@@ -85,12 +85,13 @@ void SuitorMatcher::findSuitor(node current) {
 }
 
 void SuitorMatcher::buildMatchig() {
-    G->forNodes([&](node u) {
+    G->parallelForNodes([&](node u) {
         if (suitor[u] != none) {
             if (u != suitor[suitor[u]])
                 INFO("Error in node ", u, ": ", suitor[u], " ", suitor[suitor[u]]);
             assert(u == suitor[suitor[u]]);
-            M.match(u, suitor[u]);
+            if (u < suitor[u])
+                M.match(u, suitor[u]);
         } else
             neighborIterators[u] = G->degree(u);
     });
