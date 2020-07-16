@@ -84,7 +84,7 @@ void SuitorMatcher::findSuitor(node current) {
     } while (!done);
 }
 
-void SuitorMatcher::buildMatchig() {
+void SuitorMatcher::buildMatching() {
     G->parallelForNodes([&](node u) {
         if (suitor[u] != none) {
             if (u != suitor[suitor[u]])

@@ -37,7 +37,7 @@ public:
     SuitorMatcher(const Graph &G);
 
     void run() override;
-    void buildMatchig();
+    void buildMatching();
 
     // Run original suboptimal implementation
     void runOriginal();
