@@ -14,7 +14,6 @@ class DynamicSuitorMatcher final : public SuitorMatcher {
             const node suitorTop = suitor[top];
             affectedNodes.pop_back();
             if (suitor[top] != none) {
-                assert(suitor[suitorTop] > top);
                 suitor[suitorTop] = top;
                 ws[suitorTop] = ws[top];
                 affected[suitorTop] = false;

@@ -45,6 +45,7 @@ void DynamicSuitorMatcher::processEdgeRemoval(node u, node v) {
     neighborIterators[u] = neighborIterators[v] = 0;
     affected[u] = affected[v] = true;
 
+    affectedNodes.clear();
     affectedNodes.push_back(u);
     findSuitorAfterEdgeUpdate(u);
 
@@ -56,6 +57,7 @@ void DynamicSuitorMatcher::processEdgeRemoval(node u, node v) {
     affectedNodes.push_back(v);
     findSuitorAfterEdgeUpdate(v);
     updateNodesInStack();
+    assert(std::count_if(affected.begin(), affected.end(), [](bool aff) { return aff; }) == 0);
 
     ++handledEdges;
 }
