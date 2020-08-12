@@ -17,9 +17,12 @@ bool DynamicSuitorMatcher::partnerIteratorNeedsUpdate(node current, node partner
 };
 
 void DynamicSuitorMatcher::processEdgeInsertion(const WeightedEdge &edge) {
+    affectedNodes.clear();
     affected[edge.u] = true;
     findSuitorAfterEdgeUpdate(edge.u);
+
     updateNodesInStack();
+
     affectedNodes.clear();
     affected[edge.u] = false;
     affected[edge.v] = true;
@@ -27,8 +30,11 @@ void DynamicSuitorMatcher::processEdgeInsertion(const WeightedEdge &edge) {
 
     findSuitorAfterEdgeUpdate(edge.v);
     updateNodesInStack();
+
     suitor[edge.u] = edge.v;
     suitor[edge.v] = edge.u;
+    affected[edge.u] = affected[edge.v] = false;
+    assert(std::count_if(affected.begin(), affected.end(), [](bool aff) { return aff; }) == 0);
 
     ++handledEdges;
 }
