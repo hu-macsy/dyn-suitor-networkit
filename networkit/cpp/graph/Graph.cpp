@@ -572,7 +572,7 @@ void Graph::processBatchRemovals(const std::vector<node> &affectedNodes,
 
         adjList.resize(adjList.size() - removals);
         weights.resize(weights.size() - removals);
-        iterators[u] = std::min(adjList.size(), iterators[u]);
+        iterators[u] = std::min(adjList.size(), static_cast<unsigned long>(iterators[u]));
         assert(iterators[u] <= adjList.size());
     }
 
